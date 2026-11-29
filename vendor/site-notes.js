@@ -663,11 +663,10 @@
     "  .fp-acts{grid-column:2;padding:0 0 10px 12px;margin-left:-2px}span.fp-i{display:none}.fp-b{min-height:40px}.fp-i{width:40px;height:40px}",
     "  .fp-body{grid-column:1/-1;padding-left:0}.fp-ans{grid-template-columns:minmax(0,1fr);gap:0}.fp-ans dd{margin-bottom:8px}.fp-to,.fp-none,.fp-more{padding-left:16px;padding-right:16px}}",
     // (Let's talk is one button, in the header beside Help and Log out: their page styles those three)
-    // Your shop: the card around the shop manager (shop-manager.css styles the manager itself)
-    ".sp{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:clip}",
-    ".sp .swm{border:0;border-radius:0}",
+    // Your shop: the shop manager draws its own card (shop-manager.css); here are only this file's icons inside it and
+    // the note shown in its place when the shop can't load
     ".sp .ic{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}",
-    ".sp-none{margin:0;padding:16px 22px 18px;color:var(--muted);font-size:15px}",
+    ".sp-none{margin:0;padding:16px 22px 18px;background:var(--card);border:1px solid var(--line);border-radius:16px;color:var(--muted);font-size:15px}",
 
     /* ---- The pages of their portal ([data-page]) ---- */
     "html.pp-on{scroll-padding-top:124px}",   // room for the header when the browser scrolls to something
@@ -2632,7 +2631,7 @@
   // own website, sales, options, many items at once, and Changes with Undo. Every Buy button opens the item's own
   // checkout link, so no payment ever comes through here. Stray Wolf starts the shop, imports into it and picks its
   // kind of checkout in the admin. No shop: no Shop page.
-  var SHOP_FILES = "8";   // bump with every change to shop-manager.js or .css, so browsers and phones fetch the new copy
+  var SHOP_FILES = "9";   // bump with every change to shop-manager.js or .css, so browsers and phones fetch the new copy
   var spShop = null, spMgr = null, spDemo = null, spPics = {};
   function loadShop() {
     var box = document.querySelector("[data-shop-portal]"); if (!box || spMgr) return;
@@ -2656,12 +2655,13 @@
   }
   function mountShop(box, d) {
     if (DEMO) spDemo = SWShopManager.demo(JSON.parse(JSON.stringify(d.shop)), demoPic);   // its own copy, as the service's is
-    var photos = h("button", { class: "swm-btn plain", type: "button", title: "Every item's photos in one .zip file, each named after its item", onclick: function () { shopPhotos(this); } },
+    // Photos sits in the manager's "more" menu, which styles its buttons itself.
+    var photos = h("button", { type: "button", title: "Every item's photos in one .zip file, each named after its item", onclick: function () { shopPhotos(this); } },
       [icon("download", 15), h("span", { text: "Photos" })]);
     spMgr = SWShopManager.mount(box.querySelector("[data-shop-list]") || box, { mode: "portal", shop: d.shop, today: d.today, site: SITE, name: NAME,
       call: function (path, body) { return spDemo ? spDemo.call(path, body) : api("/api/my-shop" + path, { token: getToken(), body: body }); },
       upload: function (query, file) { return spDemo ? spDemo.upload(query, file) : api("/api/my-shop/photo" + query, { token: getToken(), raw: file, type: file.type }); },
-      image: shopImage, extra: [photos], onChange: function (shop) { spShop = shop; drawNav(); } });
+      image: shopImage, more: [photos], onChange: function (shop) { spShop = shop; drawNav(); } });
     // The open item's title stays under their page's sticky header.
     var head = document.querySelector(".sw-head"), fit = function () { box.style.setProperty("--swm-top", (head ? head.offsetHeight : 0) + "px"); };
     fit(); window.addEventListener("resize", fit);

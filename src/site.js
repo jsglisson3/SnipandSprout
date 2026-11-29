@@ -224,7 +224,19 @@
   if (framed) $$('a[href^="mailto:"]').forEach((a) => { a.target = '_blank'; a.rel = 'noopener'; });
 
   /* ---------- Shop: #kits, #tbar, #pbar open the right tab ---------- */
+  // Those are also the ids of the shelf windows at the top (where the shop manager's See it there points), so
+  // the browser first jumps to the window; once the page has loaded this moves on down to the open tab.
   const map = { '#kits': 'kit', '#tbar': 'tbar', '#pbar': 'pbar' };
   const tab = () => { const r = map[location.hash] && document.getElementById('sns-t-' + map[location.hash]); if (r) { r.checked = true; const s = document.getElementById('shop'); if (s) s.scrollIntoView(); } };
   tab(); window.addEventListener('hashchange', tab);
+  if (document.readyState === 'complete') tab(); else window.addEventListener('load', tab, { once: true });
+
+  /* ---------- A shop list reached by its address (shop#also, workshops#reserve) ---------- */
+  // shop.js fills the list in after the page loads, and Also in the shop stays hidden until then, so the browser
+  // can't stop at it by itself: once the list is ready, move down to it.
+  let listed = null; try { listed = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) {}
+  if (listed && listed.matches('[data-shop]') && !listed.hasAttribute('data-shop-ready')) {
+    const ready = new MutationObserver(() => { if (listed.hasAttribute('data-shop-ready')) { ready.disconnect(); listed.scrollIntoView(); } });
+    ready.observe(listed, { attributes: true, attributeFilter: ['data-shop-ready'] });
+  }
 })();

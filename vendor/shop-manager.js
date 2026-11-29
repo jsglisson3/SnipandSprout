@@ -16,20 +16,27 @@
  *     upload:  function (query, file) -> Promise of the answer to "/photo" + query (the raw file).
  *     image:   function (path) -> Promise of an address the page may show for "/api/shop/pic?key=..." or
  *              "/api/shop/peek?..." (each host's page policy decides how: a blob: address, or the service itself).
- *     extra:   more top buttons, put before Export (the admin's Import), who: an element at the left of the top row
- *              (the admin's menu of shops), checkout: an element in place of the "Checkout at ..." note (the admin's
- *              Square or Generic switch), onChange: function (shop) after every save.
+ *     extra:   more top buttons, put before Add an item (the admin's Import), more: buttons for the "⋯" menu of the
+ *              tools row, put between Changes and Export and given without a class (the portal's Photos), who: an
+ *              element at the left of the top row (the admin's menu of shops), checkout: an element after the
+ *              status line (the admin's Any checkout or Square only switch), onChange: function (shop) after every save.
  *   });
  *   m.el (the box), m.update(shop) (a newer copy, e.g. after an import), m.open(id), m.add(), m.destroy()
  *
  * SWShopManager.demo(shop, pics) gives call, upload and image for a made-up shop kept in the page (the admin's and the
  * portal's demo modes), with the same checks as SW Core where they matter on screen.
  *
+ * The shop is tied to the website it fills: when it opens, the manager asks SW Core where each item shows there
+ * ("/where", SW Core 2.9: the page, the heading it sits under or its own section of the page, and the colors the
+ * website gives its shop cards). Each row then names that place, the top row links to the page, and the open item
+ * shows the card as the website draws it. Until that answer comes, or with an older SW Core, those parts are left
+ * out and nothing else changes.
+ *
  * The page's policy needs nothing extra: no inline styles or scripts are written, and photos come through image().
  */
 (function () {
   "use strict";
-  var MAX = { photos: 5, desc: 3000, name: 100, cat: 60, alt: 200, options: 3, choices: 20, perCall: 8 };
+  var MAX = { photos: 5, desc: 3000, name: 100, cat: 60, alt: 200, options: 3, choices: 20, perCall: 8, short: 8 };   // short: a list this long needs no category menu
   var SVG = "http://www.w3.org/2000/svg";
   var P = {
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', alert: '<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5"/><path d="M12 17.3h.01"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4.5"/><path d="M12 8h.01"/>', plus: '<path d="M12 5v14M5 12h14"/>', chev: '<path d="m6 9 6 6 6-6"/>',
@@ -44,7 +51,8 @@
     grip: '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
     back: '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>', ban: '<circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/>', lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     sparkle: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>', undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
-    more: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>'
+    more: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
+    page: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', right: '<path d="m9 6 6 6-6 6"/>', minus: '<path d="M6 12h12"/>'
   };
   // The words for each kind of checkout a shop takes (SW Core keeps the kind on the shop: shop.checkout).
   var KINDS = {
@@ -91,6 +99,7 @@
   }
   function money(c) { return c == null ? "" : "$" + (c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }); }
   function dollarsIn(c) { return c == null ? "" : (c / 100).toFixed(2); }
+  function shortMoney(c) { return money(c).slice(1); }   // a price for a row's box, without the cents when there are none: "55", "12.50"
   function toCents(v) { var s = String(v == null ? "" : v).replace(/[$,\s]/g, ""); if (!s) return null; var n = Number(s); return isFinite(n) && n >= 0 ? Math.round(n * 100) : undefined; }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
   function dayWords(d, year) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || ""); if (!m) return ""; return new Date(+m[1], m[2] - 1, +m[3]).toLocaleDateString("en-US", year ? { month: "short", day: "numeric", year: "numeric" } : { month: "short", day: "numeric" }); }
@@ -127,57 +136,111 @@
 
     /* ---------- the frame: drawn once; each part repaints itself ---------- */
     var root = el("div", { class: "swm", "data-mode": you ? "portal" : "admin" });
-    var sum = el("span", { class: "swm-sum" }), saved = el("span", { class: "swm-saved-at" }), coBadge = opts.checkout || el("span", { class: "swm-co" });
+    // The top row, above the card: how the shop stands today in one line, then the buttons used most.
+    var sum = el("span", { class: "swm-sum", title: "Changes you save here show on " + whose + " within a minute." }), coWords = el("span", { class: "swm-co" }), saved = el("span", { class: "swm-saved-at" });
     var acts = el("div", { class: "swm-acts" });
-    var top = el("div", { class: "swm-top" }, [opts.who || null, el("div", { class: "swm-top-t" }, [sum, saved,
-      el("p", { class: "swm-live" }, [el("i", { "aria-hidden": "true" }), "Changes you save here go live on " + whose + " within a minute."])]), coBadge, acts]);
+    var top = el("div", { class: "swm-top" + (opts.who ? " has-who" : "") }, [opts.who || null, el("p", { class: "swm-status" }, [sum, coWords, saved]), opts.checkout || null, acts]);
     var banner = el("div", { class: "swm-banner", hidden: true, role: "status" });
     var find = el("input", { type: "search", class: "swm-find-in", autocomplete: "off", placeholder: "Search items", "aria-label": "Search items", title: "Type part of a name, category or description" });
     var catSel = el("select", { class: "swm-sel", "aria-label": "Category", title: "Show one category only" });
     var sortSel = el("select", { class: "swm-sel", "aria-label": "Order", title: "The order of this list. Your order is the order " + whose + " shows; drag a row to change it." }, SORTS.map(function (s) { return el("option", { value: s[0], text: s[1] }); }));
-    var tools = el("div", { class: "swm-tools" }, [el("label", { class: "swm-find" }, [ico("search", 16), find]), catSel, sortSel]);
     var chips = el("div", { class: "swm-chips", role: "group", "aria-label": "Which items" });
+    // The rows speak for themselves, so the column names are kept for screen readers only (manager.css).
     var table = el("table", { class: "swm-t" }), tbody = el("tbody"), none = el("p", { class: "swm-none", hidden: true });
-    var headCk = el("input", { type: "checkbox", class: "swm-ck", "aria-label": "Select every item shown", title: "Tick every item in the list, to change them all at once" });
-    table.appendChild(el("thead", {}, [el("tr", {}, [el("th", { class: "c-ck", scope: "col" }, [headCk]), el("th", { scope: "col", text: "Item" }), el("th", { scope: "col", class: "c-pr", text: "Price" }),
-      el("th", { scope: "col", class: "c-st", text: "Status", title: "Showing: on " + whose + " with its Buy button. Sold out: on " + whose + ", no Buy button. Hidden: not on " + whose + "." })])]));
+    table.appendChild(el("thead", {}, [el("tr", {}, ["Select", "Item", "Price", "Status", "Open"].map(function (t) { return el("th", { scope: "col", text: t }); }))]));
     table.appendChild(tbody);
+    var orderNote = el("p", { class: "swm-order", hidden: true }, [ico("grip", 14), "Drag a row by its dots to change the order on " + whose + "."]);
     var bulk = el("div", { class: "swm-bulk", hidden: true, role: "region", "aria-label": "Change the selected items" });
     var toastBox = el("div", { class: "swm-toast", role: "status", "aria-live": "polite", hidden: true });
     // Two docks stay at the bottom while the shop scrolls: the list's own holds the bar for the ticked items, so the
     // bar is never over the open item; the shop's holds a message when there is no bar to put it above (placeToast).
     var listDock = el("div", { class: "swm-dock" }), dock = el("div", { class: "swm-dock" });
-    var left = el("div", { class: "swm-left" }, [table, none, listDock]);
+    var left = el("div", { class: "swm-left" }, [table, none, orderNote, listDock]);
     listDock.appendChild(bulk); dock.appendChild(toastBox);
     // A message goes just above the bar when the bar is in view, else at the bottom of the shop.
     function placeToast() { var to = !bulk.hidden && left.offsetWidth ? listDock : dock; if (toastBox.parentNode !== to) to.insertBefore(toastBox, to.firstChild); }
     var ed = el("section", { class: "swm-ed", hidden: true, "aria-label": "Item" });
     var split = el("div", { class: "swm-split" }, [left, ed]);
     var live = el("div", { class: "swm-sr", "aria-live": "assertive" });
-    root.appendChild(top); root.appendChild(banner); root.appendChild(tools); root.appendChild(chips); root.appendChild(split); root.appendChild(dock); root.appendChild(live);
-    box.appendChild(root);
-
-    // The top buttons: Changes, (Import), Export, Add an item.
-    var changesBtn = el("button", { class: "swm-btn plain", type: "button", title: "Everything changed in the last 30 days, each with Undo", onclick: showChanges }, [ico("hist", 15), "Changes"]);
-    var exportBtn = el("button", { class: "swm-btn plain", type: "button", title: "A spreadsheet (CSV) of every item, for Excel, Google Sheets or Numbers", onclick: exportCsv }, [ico("down", 15), "Export"]);
+    // Beside the status line: the link to the website's own page (shown once the website has been read), (the admin's
+    // Import), Add an item. What is needed rarely sits under the "⋯" of the tools row: Changes, (the portal's Photos), Export.
+    var seeBtn = el("a", { class: "swm-btn plain", target: "_blank", rel: "noopener", hidden: true });
     var addBtn = el("button", { class: "swm-btn", type: "button", title: "A new item. It stays hidden until you set it to Showing.", onclick: function () { openItem(null); } }, [ico("plus", 15), "Add an item"]);
-    [changesBtn].concat(opts.extra || [], [exportBtn, addBtn]).forEach(function (b) { acts.appendChild(b); });
+    [seeBtn].concat(opts.extra || [], [addBtn]).forEach(function (b) { acts.appendChild(b); });
+    var changesBtn = el("button", { type: "button", title: "Everything changed in the last 30 days, each with Undo", onclick: showChanges }, [ico("hist", 15), "Changes"]);
+    var exportBtn = el("button", { type: "button", title: "A spreadsheet (CSV) of every item, for Excel, Google Sheets or Numbers", onclick: exportCsv }, [ico("down", 15), "Export"]);
+    // One row of tools: search, which items, and at its end the category (a long list only), the order and the "⋯".
+    var tools = el("div", { class: "swm-tools" }, [el("label", { class: "swm-find" }, [ico("search", 16), find]), chips, el("span", { class: "swm-gap" }), catSel, sortSel,
+      dots([changesBtn].concat(opts.more || [], [exportBtn]))]);
+    // The card: the tools, the list with the open item beside it, and the docks.
+    root.appendChild(top); root.appendChild(el("div", { class: "swm-frame" }, [banner, tools, split, dock])); root.appendChild(live);
+    box.appendChild(root);
 
     find.oninput = function () { st.q = find.value; paintList(); };
     catSel.onchange = function () { st.cat = catSel.value; paintList(); };
     sortSel.onchange = function () { st.sort = sortSel.value; paintList(); };
-    headCk.onchange = function () { var ids = shownItems().map(function (x) { return x.id; }); st.picked = headCk.checked ? ids : []; paintList(); paintBulk(); };
+
+    // A "⋯" button and the small menu it opens. A press on one of its buttons closes it, unless that button turned
+    // itself off to show it is busy (the portal's Photos); so does Esc, or the cursor leaving. up: it opens upward.
+    function dots(items, up) {
+      var names = "More: " + items.map(function (b) { return b.textContent; }).join(", ");
+      var btn = el("button", { class: "swm-btn plain swm-dots", type: "button", "aria-label": names, title: names, "aria-haspopup": "true", "aria-expanded": "false" }, [ico("more", 18)]);
+      var menu = el("div", { class: "swm-menu", hidden: true }, items), wrap = el("div", { class: "swm-menu-w" + (up ? " is-up" : "") }, [btn, menu]);
+      var shut = function () { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); };
+      btn.onclick = function () { menu.hidden = !menu.hidden; btn.setAttribute("aria-expanded", String(!menu.hidden)); var f = !menu.hidden && menu.querySelector("button:not(:disabled)"); if (f) f.focus(); };
+      menu.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b && !b.disabled) shut(); });
+      wrap.onkeydown = function (e) { if (e.key === "Escape" && !menu.hidden) { e.stopPropagation(); shut(); btn.focus(); } };
+      wrap.addEventListener("focusout", function (e) { if (!wrap.contains(e.relatedTarget)) shut(); });
+      return wrap;
+    }
+
+    /* ---------- where each item shows on the website ----------
+       Asked once when the shop opens. where stays null until SW Core answers, and for good with a SW Core before 2.9
+       or a website that can't be read: nothing is then said about the website that wasn't read from it. */
+    var where = null;
+    function loadWhere() {
+      return Promise.resolve(opts.call("/where", {})).then(function (d) {
+        if (!d || !d.ok || !Array.isArray(d.pages) || !Array.isArray(d.lists) || !Array.isArray(d.spots)) return;
+        where = d; paintTop(); paintList();
+        if (st.open && !st.dirty) { var at = ed.contains(document.activeElement) && document.activeElement.id; paintEditor(); var f = at && ed.querySelector("#" + at); if (f) f.focus({ preventScroll: true }); }
+      }, function () {});
+    }
+    // "Shop" is "the Shop page"; a page already named "Our shop page" keeps its name.
+    function pageWords(p) { return /\bpage$/i.test(p.name) ? p.name : p.name + " page"; }
+    // The item's own section of a page, when the website has one for it: matched like shop.js does, by the item's
+    // ID from its import file, its ID here, or its name.
+    function spotOf(x) {
+      var keys = [x.ref, x.id, x.name].filter(Boolean).map(function (k) { return String(k).trim().toLowerCase(); });
+      return where.spots.filter(function (s) { return keys.indexOf(s.key) >= 0; })[0];
+    }
+    // Where an item shows: null while the website hasn't been read; {none} when no page has a place for it; else
+    // {own, page, under, url}: its own section of a page (own), or the first list that takes it, under its
+    // category's heading when that list shows headings (shop.js: grouped, and more than one category in it).
+    function placeOf(x) {
+      if (!where) return null;
+      var at = function (o) { var p = where.pages[o.page]; return { page: p, url: p.url ? p.url + (o.id ? "#" + o.id : "") : "" }; };
+      var spot = spotOf(x); if (spot) return Object.assign(at(spot), { own: true });
+      var takes = function (l, i) { return (!l.kind || l.kind === (i.kind || "item")) && (!l.cat || l.cat === i.cat); };
+      var list = where.lists.filter(function (l) { return takes(l, x); })[0]; if (!list) return { none: true };
+      var cats = [];
+      shop.items.filter(function (i) { return i.id !== x.id; }).concat(x).forEach(function (i) { if ((i === x || i.show !== "hidden") && takes(list, i) && !spotOf(i) && cats.indexOf(i.cat || "") < 0) cats.push(i.cat || ""); });
+      return Object.assign(at(list), { under: list.grouped && x.cat && cats.length > 1 ? x.cat : "" });
+    }
+    // The place in a few words, for a row: "Shop page, under Apparel", "Own section on the Shop page".
+    function placeWords(p, x) {
+      return p.none ? "Not on a page yet" : x.show === "hidden" ? "Hidden from the " + pageWords(p.page) : p.own ? "Own section on the " + pageWords(p.page) : pageWords(p.page) + (p.under ? ", under " + p.under : "");
+    }
 
     /* ---------- the list ---------- */
     function counts() {
       var n = { all: shop.items.length, live: 0, sold: 0, hidden: 0, sale: 0, tagged: 0, nophoto: 0, nolink: 0 };
-      shop.items.forEach(function (x) { n[x.show]++; if (saleOn(x, today)) n.sale++; if (x.tag) n.tagged++; if ((x.photos || []).length < 2) n.nophoto++; if (!x.link) n.nolink++; });
+      shop.items.forEach(function (x) { n[x.show]++; if (saleOn(x, today)) n.sale++; if (x.tag) n.tagged++; if (!(x.photos || []).length) n.nophoto++; if (!x.link) n.nolink++; });
       return n;
     }
     var CHIPS = [["all", "All", "Every item"], ["live", "Showing", "On " + whose + " with a Buy button"], ["sold", "Sold out", "On " + whose + ", marked Sold out"], ["hidden", "Hidden", "Not on " + whose],
-      ["sale", "On sale", "Showing a sale price"], ["tagged", "New or Featured", "Carrying a New or Featured label"], ["nophoto", "Needs photos", "Fewer than 2 photos"], ["nolink", "No Buy link", "No Buy link yet, so they can't be shown"]];
+      ["sale", "On sale", "Showing a sale price"], ["tagged", "New or Featured", "Carrying a New or Featured label"], ["nophoto", "No photo", "No photo yet, so they show on " + whose + " without a picture"], ["nolink", "No Buy link", "No Buy link yet, so they can't be shown"]];
     function fits(x, chip) {
-      return chip === "all" || (chip === "sale" ? saleOn(x, today) : chip === "tagged" ? !!x.tag : chip === "nophoto" ? (x.photos || []).length < 2 : chip === "nolink" ? !x.link : x.show === chip);
+      return chip === "all" || (chip === "sale" ? saleOn(x, today) : chip === "tagged" ? !!x.tag : chip === "nophoto" ? !(x.photos || []).length : chip === "nolink" ? !x.link : x.show === chip);
     }
     function shownItems() {
       var q = st.q.trim(), list = shop.items.filter(function (x) {
@@ -191,35 +254,51 @@
     }
     // Drag to reorder only when the whole list shows in its own order.
     function reorderable() { return st.sort === "order" && st.chip === "all" && !st.cat && !st.q.trim(); }
+    // The status line: "6 items, all showing on your website", or "6 items: 4 showing, 1 sold out, 1 hidden"; where
+    // the Buy buttons go; and the last change. The dot is green while anything is showing.
     function paintTop() {
-      var n = counts();
-      fill(sum, [plural(n.all, "item", "items"), n.live + " showing", n.sold ? n.sold + " sold out" : "", n.hidden ? n.hidden + " hidden" : ""].filter(Boolean).map(function (t) { return el("span", { text: t }); }));
-      saved.textContent = shop.updated ? "Saved " + ago(shop.updated) + (shop.by === "client" ? (you ? " by you" : " by " + (opts.name || "the client") + " in their portal") : you ? " by Stray Wolf" : "") : "";
-      if (!opts.checkout) paintCheckout();
+      var n = counts(), parts = [[n.live, "showing"], [n.sold, "sold out"], [n.hidden, "hidden"]].filter(function (p) { return p[0]; });
+      var words = !n.all ? "No items yet" : plural(n.all, "item", "items") + (parts.length > 1 ? ": " + parts.map(function (p) { return p[0] + " " + p[1]; }).join(", ")
+        : (n.all > 1 ? ", all " : ", ") + parts[0][1] + (n.live ? " on " + whose : ""));
+      fill(sum, [el("i", { class: "swm-dot" + (n.live ? "" : " is-off"), "aria-hidden": "true" }), words]);
+      saved.hidden = !shop.updated;
+      saved.textContent = shop.updated ? "Last change " + ago(shop.updated) + (shop.by === "client" ? (you ? " by you" : " by " + (opts.name || "the client") + " in their portal") : you ? " by Stray Wolf" : "") : "";
+      paintCheckout(); paintSee();
       changesBtn.disabled = !(shop.history || []).length;
       exportBtn.disabled = !shop.items.length;
     }
-    // Where this shop's Buy buttons go, named from its own checkout links: "Checkout at Square", "Checkout at Stripe and
-    // PayPal". A shop with no links yet shows nothing, so no service is ever named that the client doesn't use.
+    // Where this shop's Buy buttons go, named from its own checkout links: "Buy buttons open Square", "Buy buttons open
+    // Stripe and PayPal". A shop with no links yet shows nothing, so no service is ever named that the client doesn't use.
     function paintCheckout() {
       var at = [];
       shop.items.forEach(function (x) { var v = x.link && viaOf(x); if (v && at.indexOf(v) < 0) at.push(v); });
-      coBadge.hidden = !at.length; if (!at.length) return;
+      coWords.hidden = !at.length; if (!at.length) return;
       var words = at.length === 1 ? at[0] : at.slice(0, -1).join(", ") + " and " + at[at.length - 1];
-      fill(coBadge, [ico("lock", 13), "Checkout at " + (at.length < 3 ? words : at.length + " services")]);
-      coBadge.title = "Each Buy button opens that item's own checkout page at " + words + ". No payment comes through Stray Wolf.";
+      coWords.textContent = "Buy buttons open " + (at.length < 3 ? words : at.length + " checkout services");
+      coWords.title = "Each Buy button opens that item's own checkout page at " + words + ". No payment comes through Stray Wolf.";
     }
+    // The link to the page of the website that lists the shop (else the first page with an item's own section).
+    function paintSee() {
+      var p = where && where.pages[(where.lists[0] || where.spots[0] || {}).page];
+      seeBtn.hidden = !(p && p.url); if (seeBtn.hidden) return;
+      fill(seeBtn, [(you ? "See your " : "Open their ") + pageWords(p), ico("ext", 15)]);
+      seeBtn.href = p.url; seeBtn.title = "Opens " + (you ? "your " : "their ") + pageWords(p) + " in a new tab";
+    }
+    // Only the choices that would change the list: "Showing" says no more than "All" while every item is showing, and
+    // "All" alone is no choice. The category menu is for a long list; a short one is quicker to read than to filter.
     function paintChips() {
-      var n = counts();
-      if (st.chip !== "all" && !n[st.chip]) st.chip = "all";
-      fill(chips, CHIPS.filter(function (c) { return c[0] === "all" || n[c[0]]; }).map(function (c) {
+      var n = counts(), shown = CHIPS.filter(function (c) { return c[0] === "all" || (n[c[0]] && !(c[0] === "live" && n.live === n.all)); });
+      if (!shown.some(function (c) { return c[0] === st.chip; })) st.chip = "all";
+      fill(chips, shown.map(function (c) {
         return el("button", { class: "swm-chip", type: "button", "aria-pressed": String(st.chip === c[0]), title: c[2], onclick: function () { st.chip = c[0]; paintChips(); paintList(); } }, [c[1] + " ", el("b", { text: String(n[c[0]]) })]);
       }));
+      chips.hidden = shown.length < 2;
       var cats = []; shop.items.forEach(function (x) { if (x.cat && cats.indexOf(x.cat) < 0) cats.push(x.cat); });
-      if (st.cat && st.cat !== "\u0000" && cats.indexOf(st.cat) < 0) st.cat = "";
+      catSel.hidden = !(cats.length > 1 && shop.items.length > MAX.short);
+      if (catSel.hidden || (st.cat && st.cat !== "\u0000" && cats.indexOf(st.cat) < 0)) st.cat = "";
       fill(catSel, [el("option", { value: "", text: "All categories" })].concat(cats.sort().map(function (c) { return el("option", { value: c, text: c, selected: c === st.cat }); }),
-        shop.items.some(function (x) { return !x.cat; }) && cats.length ? [el("option", { value: "\u0000", text: "No category", selected: st.cat === "\u0000" })] : []));
-      catSel.hidden = !cats.length; tools.hidden = chips.hidden = !shop.items.length;
+        shop.items.some(function (x) { return !x.cat; }) ? [el("option", { value: "\u0000", text: "No category", selected: st.cat === "\u0000" })] : []));
+      tools.hidden = !shop.items.length;
     }
     function paintList() {
       var list = shownItems(), drag = reorderable(), focus = document.activeElement, label = focus && root.contains(focus) && focus.getAttribute("aria-label");
@@ -227,8 +306,7 @@
       fill(tbody, list.map(function (x) { return row(x, drag); }));
       table.hidden = !list.length; none.hidden = !!list.length;
       none.textContent = shop.items.length ? "No items match that. Clear the search or pick All." : "No items yet. " + (you ? "Add one with Add an item." : "Import a list, or add one with Add an item.");
-      headCk.checked = list.length > 0 && list.every(function (x) { return st.picked.indexOf(x.id) >= 0; });
-      headCk.indeterminate = !headCk.checked && list.some(function (x) { return st.picked.indexOf(x.id) >= 0; });
+      orderNote.hidden = !(drag && list.length > 1);
       root.classList.toggle("is-drag", drag);
       if (label) { var back = root.querySelector('[aria-label="' + label.replace(/["\\]/g, "\\$&") + '"]'); if (back && back !== focus) back.focus({ preventScroll: true }); }
     }
@@ -239,34 +317,37 @@
     function flag(x) {
       return x.tag === "featured" ? el("span", { class: "swm-flag" }, [ico("star", 12, 2.2), "Featured"]) : x.tag === "new" ? el("span", { class: "swm-flag is-new", text: "New" }) : null;
     }
+    // The line under an item's name: where it shows on the website (its category until the website has been read),
+    // a class's date, and a warning only for what makes the website look wrong: no picture on its card, no Buy link.
     function metaLine(x) {
-      var n = (x.photos || []).length, bits = [x.cat || null];
-      if (x.kind === "class") bits.push("Class" + (x.when ? ", " + whenWords(x.when) : ""));
-      (x.options || []).forEach(function (o) { bits.push(plural(o.choices.length, o.name.toLowerCase().replace(/s$/, ""), o.name.toLowerCase().replace(/s?$/, "s"))); });
-      var out = el("small", {}, [bits.filter(Boolean).join(" · ")]);
-      if (bits.filter(Boolean).length) out.appendChild(document.createTextNode(" · "));
-      out.appendChild(n > 1 ? document.createTextNode(n + " photos")
-        : el("span", { class: "swm-warn", title: n ? "Items with two or more photos sell better. Open it to add more." : "It shows on " + whose + " with no picture. Open it to add photos." }, [ico("alert", 13), n ? "Only 1 photo" : "No photos"]));
-      if (!x.link) { out.appendChild(document.createTextNode(" · ")); out.appendChild(el("span", { class: "swm-warn", title: "It can't be shown until it has a Buy link. Open it to add one." }, [ico("alert", 13), "No Buy link"])); }
-      return out;
+      var p = placeOf(x), hidden = x.show === "hidden", lost = p && p.none && !hidden;   // lost: set to show, but no page lists it
+      return el("small", {}, [
+        p ? el("span", { class: lost ? "swm-warn" : "swm-where" + (hidden ? " is-off" : ""), title: lost ? "No page of " + whose + " lists this kind of item yet." + (you ? " Ask Stray Wolf to add one." : "")
+          : hidden ? "Hidden items are not on " + whose : "Where this item shows on " + whose }, [ico(lost ? "alert" : "page", lost ? 13 : 14), placeWords(p, x)]) : x.cat ? el("span", { text: x.cat }) : null,
+        x.kind === "class" ? el("span", { text: "Class" + (x.when ? ", " + whenWords(x.when) : "") }) : null,
+        (x.photos || []).length || (p && p.own) ? null : el("span", { class: "swm-warn", title: "Its card on " + whose + " has no picture. Open it to add a photo." }, [ico("alert", 13), "No photo"]),
+        x.link ? null : el("span", { class: "swm-warn", title: "It can't be shown until it has a Buy link. Open it to add one." }, [ico("alert", 13), "No Buy link"])]);
     }
-    function whenWords(s) {
+    // A class's day and time: "Dec 6, 10:00 AM", or the way the website's card writes it (asSite): "Sat, Dec 6 · 10:00 AM".
+    function whenWords(s, asSite) {
       var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(s || ""); if (!m) return "";
       var d = new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]);
-      return d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ", " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+      return d.toLocaleDateString("en-US", asSite ? { weekday: "short", month: "short", day: "numeric" } : { month: "short", day: "numeric" }) + (asSite ? " · " : ", ") + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
     }
     function row(x, drag) {
       var picked = st.picked.indexOf(x.id) >= 0, on = saleOn(x, today);
       var ck = el("input", { type: "checkbox", class: "swm-ck", checked: picked, "aria-label": "Select " + x.name, title: "Tick to change several items at once", onchange: function () {
-        st.picked = ck.checked ? st.picked.concat(x.id) : st.picked.filter(function (id) { return id !== x.id; }); tr.classList.toggle("is-picked", ck.checked); paintBulk(); paintHeadCk();
+        st.picked = ck.checked ? st.picked.concat(x.id) : st.picked.filter(function (id) { return id !== x.id; }); tr.classList.toggle("is-picked", ck.checked); paintBulk();
       } });
-      // The price, typed right in the row: Enter or leaving the box saves it, Esc puts it back.
-      var price = el("input", { class: "swm-price", inputmode: "decimal", autocomplete: "off", value: dollarsIn(x.price), placeholder: "none", "aria-label": "Price of " + x.name,
-        title: "The regular price. Type a new one and press Enter." });
-      price.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); price.blur(); } else if (e.key === "Escape") { price.value = dollarsIn(x.price); price.blur(); } };
+      // The price reads as plain words until it is pointed at or clicked, then it is a box to type in: Enter or
+      // leaving the box saves it, Esc puts it back.
+      var shown = x.price == null ? "" : shortMoney(x.price);
+      var price = el("input", { class: "swm-price", inputmode: "decimal", autocomplete: "off", value: shown, placeholder: "none", "aria-label": "Price of " + x.name,
+        title: "The regular price. Click it, type a new one and press Enter. " + whoseCap + " shows it within a minute." });
+      price.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); price.blur(); } else if (e.key === "Escape") { price.value = shown; price.blur(); } };
       price.onchange = function () {
-        var v = price.value.trim(); if (toCents(v) === x.price) { price.value = dollarsIn(x.price); return; }
-        if (toCents(v) === undefined) { toast("That price doesn't look right. Type it like 12.50."); price.value = dollarsIn(x.price); return; }
+        var v = price.value.trim(); if (toCents(v) === x.price) { price.value = shown; return; }
+        if (toCents(v) === undefined) { toast("That price doesn't look right. Type it like 12.50."); price.value = shown; return; }
         setTimeout(function () { save("/prices", { prices: [{ id: x.id, price: v }] }); }, 0);   // after Tab has moved on, so the next box keeps the cursor
       };
       var stSel = el("select", { class: "swm-state is-" + x.show, "aria-label": x.name + (you ? " on your website" : " on the website"), title: SHOW.filter(function (s) { return s[0] === x.show; })[0][2] },
@@ -288,12 +369,13 @@
           shop.checkout !== "generic" && x.sqPrice != null && x.sqPrice !== x.price ? el("small", { class: "swm-warn" }, ["Square charges " + money(x.sqPrice) + " ",
             el("button", { class: "swm-link-b", type: "button", text: "Use " + money(x.sqPrice), "aria-label": "Use Square's price, " + money(x.sqPrice) + ", for " + x.name, title: "Change this item's price here to match Square",
               onclick: function () { save("/prices", { prices: [{ id: x.id, price: dollarsIn(x.sqPrice) }] }); } })]) : null]),
-        el("td", { class: "c-st" }, [el("span", { class: "swm-state-w is-" + x.show }, [stSel])])]);
+        el("td", { class: "c-st" }, [el("span", { class: "swm-state-w is-" + x.show }, [stSel])]),
+        el("td", { class: "c-go", "aria-hidden": "true" }, [ico("right", 18)])]);
       if (grip) rowDrag(tr, grip, x);
-      tr.ondblclick = function (e) { if (!/INPUT|SELECT|BUTTON/.test(e.target.tagName)) openItem(x.id); };
+      // A press anywhere on the row that isn't one of its own controls opens the item.
+      tr.onclick = function (e) { if (!e.target.closest("input, select, button, a, .c-ck, .swm-pbox")) openItem(x.id); };
       return tr;
     }
-    function paintHeadCk() { var list = shownItems(); headCk.checked = list.length > 0 && list.every(function (x) { return st.picked.indexOf(x.id) >= 0; }); headCk.indeterminate = !headCk.checked && st.picked.length > 0; }
     // Rows move by dragging the grip, or with the arrow keys on it; the new order is saved once the move ends.
     function rowDrag(tr, grip, x) {
       grip.ondragstart = function (e) { st.dragId = x.id; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", x.name); e.dataTransfer.setDragImage(tr, 20, 20); } catch (err) {} tr.classList.add("is-moving"); };
@@ -334,7 +416,7 @@
     var toastTimer;
     function toast(text, line) {
       clearTimeout(toastTimer);
-      fill(toastBox, [el("span", { text: text }), line ? el("button", { type: "button", class: "swm-undo", onclick: function () { undo(line); } }, [ico("undo", 14), "Undo"]) : null]);
+      fill(toastBox, [el("span", { text: text }), line ? el("button", { type: "button", class: "swm-undo", title: "Puts it back the way it was just before this change", onclick: function () { undo(line); } }, [ico("undo", 14), "Undo"]) : null]);
       placeToast(); toastBox.hidden = false; toastTimer = setTimeout(function () { toastBox.hidden = true; }, line ? 9000 : 5000);
     }
     function say(text) { live.textContent = ""; setTimeout(function () { live.textContent = text; }, 30); }
@@ -354,7 +436,11 @@
       if (!n) { bulk.replaceChildren(); return; }
       var items = st.picked.map(byId).filter(Boolean), anySale = items.some(function (x) { return !!x.sale; });
       var b = function (icon, text, fn, title) { return el("button", { type: "button", title: title || null, onclick: fn }, [ico(icon, 15), text]); };
-      fill(bulk, [el("b", { text: n + " selected" }), el("span", { class: "swm-sep" }),
+      var list = shownItems(), rest = list.some(function (x) { return st.picked.indexOf(x.id) < 0; });
+      fill(bulk, [el("b", { text: n + " selected" }),
+        rest ? el("button", { type: "button", class: "swm-all", text: "Select all " + list.length, title: "Tick every item in the list", onclick: function () {
+          st.picked = list.map(function (x) { return x.id; }); paintList(); paintBulk(); bulk.querySelector(".swm-clear").focus(); } }) : null,
+        el("span", { class: "swm-sep" }),
         b("eye", "Show", function () { save("/bulk", { ids: st.picked, do: "live" }).then(skippedNote); }, "Show them on " + whose + " with their Buy buttons"),
         b("eyeoff", "Hide", function () { save("/bulk", { ids: st.picked, do: "hidden" }); }, "Take them off " + whose + "; they stay saved here"),
         b("ban", "Sold out", function () { save("/bulk", { ids: st.picked, do: "sold" }).then(skippedNote); }, "Keep them on " + whose + ", marked Sold out, with no Buy button"),
@@ -453,12 +539,15 @@
         el("button", { class: "swm-btn plain is-sm", type: "button", text: "Don't save", onclick: function () { st.dirty = false; then(); } })]);
       ed.insertBefore(bar, ed.firstChild.nextSibling); bar.querySelector("button").focus();
     }
-    function changed() { if (!st.dirty) { st.dirty = true; paintFoot(); } }
+    function changed() { if (!st.dirty) { st.dirty = true; paintFoot(); } cardPaint(); }
     var foot, errBox, savedNote;
+    // The open item's "On your website" part: cardPaint draws it again from what is typed, cardMark outlines one part of it.
+    var cardPaint = function () {}, cardMark = function () {};
     function paintFoot() { if (!foot) return; var s = foot.querySelector(".swm-save"); s.disabled = !st.dirty && st.open !== "new"; foot.querySelector(".swm-cancel").textContent = st.dirty || st.open === "new" ? "Cancel" : "Close"; }
 
     function paintEditor() {
-      var d = st.draft, isNew = st.open === "new";
+      var d = st.draft, isNew = st.open === "new", place = placeOf(d), own = !!(place && place.own), on = place ? wherePart(place) : null;
+      cardPaint = cardMark = function () {};
       ed.hidden = false; ed.setAttribute("aria-label", isNew ? "New item" : d.name);
       var title = el("h2", { text: isNew ? "New item" : d.name });
       savedNote = el("span", { class: "swm-saved", text: isNew ? "Not saved yet" : "" });
@@ -469,6 +558,8 @@
         if (show.value !== "hidden" && !(d.link || "").trim()) { show.value = d.show; showErr(kind().need, ed.querySelector(".swm-link")); return; }
         d.show = show.value; show.className = "swm-state is-" + d.show; showW.className = "swm-state-w is-" + d.show; changed();
       };
+      var dup = el("button", { type: "button", title: "A hidden copy, right after it, with the same photos", onclick: duplicate }, [ico("copy", 15), "Duplicate"]);
+      var del = el("button", { class: "swm-del", type: "button", title: "Takes it off " + whose + ". Undo brings it back.", onclick: removeItem }, [ico("trash", 15), "Delete"]);
       var showW = el("span", { class: "swm-state-w is-" + d.show }, [show]);
       var head = el("header", { class: "swm-ed-hd" }, [
         el("button", { class: "swm-back", type: "button", onclick: function () { closeItem(); } }, [ico("back", 15), "All items"]),
@@ -478,26 +569,91 @@
       foot = el("div", { class: "swm-foot" }, [
         el("div", { class: "swm-foot-l" }, [el("button", { class: "swm-btn swm-save", type: "submit", text: isNew ? "Add it" : "Save", title: "Shows on " + whose + " within a minute. Any change can be undone under Changes." }),
           el("button", { class: "swm-btn plain swm-cancel", type: "button", text: "Cancel", title: "Back to the list. Changes you haven't saved are dropped.", onclick: function () { closeItem(true); } })]),
-        isNew ? null : moreMenu()]);
+        isNew ? null : dots([dup, del], true)]);   // what is done to the whole item, rarely
+      // An item with its own section on a page: what the website reads from here (price, Buy link) comes first.
       var form = el("form", { class: "swm-form", novalidate: true, onsubmit: function (e) { e.preventDefault(); saveDraft(); } }, [
-        el("div", { class: "swm-cards" }, [photosPart(), basicsPart(), extrasPart(), errBox]), foot]);
+        el("div", { class: "swm-cards" }, [on && on.el].concat(own ? [basicsPart(true), photosPart(true)] : [photosPart(), basicsPart()], [extrasPart(), errBox])), foot]);
       form.onkeydown = function (e) { if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")) { e.preventDefault(); saveDraft(); } };
       form.addEventListener("input", function (e) { if (!e.target.closest(".swm-noedit")) changed(); });
+      form.addEventListener("focusin", function (e) { cardMark(partOf(e.target)); });
+      form.addEventListener("focusout", function () { cardMark(""); });
       fill(ed, [head, form]); paintFoot();
+      if (on) { cardPaint = on.paint; cardMark = on.mark; cardPaint(); }
     }
-    // The "⋯" button at the end of the Save row: what is done to the whole item, rarely (Duplicate, Delete).
-    function moreMenu() {
-      var btn = el("button", { class: "swm-btn plain swm-more", type: "button", "aria-label": "More: Duplicate, Delete", title: "More", "aria-haspopup": "true", "aria-expanded": "false" }, [ico("more", 18)]);
-      var menu = el("div", { class: "swm-menu", hidden: true }, [
-        el("button", { type: "button", title: "A hidden copy, right after it, with the same photos", onclick: function () { shut(); duplicate(); } }, [ico("copy", 15), "Duplicate"]),
-        el("button", { class: "swm-del", type: "button", title: "Takes it off " + whose + ". Undo brings it back.", onclick: function () { shut(); removeItem(); } }, [ico("trash", 15), "Delete"])]);
-      var wrap = el("div", { class: "swm-foot-r" }, [btn, menu]);
-      var shut = function () { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); };
-      btn.onclick = function () { menu.hidden = !menu.hidden; btn.setAttribute("aria-expanded", String(!menu.hidden)); if (!menu.hidden) menu.querySelector("button").focus(); };
-      wrap.onkeydown = function (e) { if (e.key === "Escape" && !menu.hidden) { e.stopPropagation(); shut(); btn.focus(); } };
-      wrap.addEventListener("focusout", function (e) { if (!wrap.contains(e.relatedTarget)) shut(); });
-      return wrap;
+
+    /* On your website: the top of the open item. An item in a page's list gets the card shoppers see, in the
+       website's own colors (where.look, as --pc-* on the card), drawn again as its boxes change, with the part being
+       changed outlined. An item with its own section of a page gets the short list of what is set from here, since
+       the website reads only its price, its Buy link and whether it shows from this list (shop.js). */
+    var PARTS = { "swm-name": "name", "swm-price": "price", "swm-pct": "price", "swm-sp": "price", "swm-ends": "ends", "swm-desc": "desc", "swm-link": "buy", "swm-when": "when", "swm-seats": "when", "swm-cat": "place" };
+    function partOf(t) { return PARTS[t.id] || (t.closest(".swm-photos") ? "photo" : t.closest(".swm-opt, .swm-opt-name") ? "opt" : t.closest('[role="radiogroup"]') ? "tag" : ""); }
+    function wherePart(first) {
+      var d = st.draft, head = el("b", { "data-part": "place" }), sub = el("span");
+      var see = el("a", { class: "swm-test", target: "_blank", rel: "noopener" }, ["See it there", ico("ext", 12)]);
+      var wrap = el("section", { class: "swm-sec swm-card swm-on", "aria-label": "On " + whose }, [el("div", { class: "swm-card-hd" }, [el("h3", { text: "On " + whose }), see])]);
+      // The link goes to the item's own spot when the website gives that spot an id, else to the top of its page.
+      var link = function (p) {
+        see.hidden = !p.url || d.show === "hidden" || st.open === "new"; if (!p.url) return;
+        see.href = p.url; see.title = "Opens the " + pageWords(p.page) + (p.url.indexOf("#") > 0 ? " at this spot" : "") + ", in a new tab";
+      };
+      if (first.own) {
+        var li = function (ok, text) { return el("li", { class: ok ? null : "is-no" }, [ico(ok ? "check" : "minus", 15, 2.4), el("span", { text: text })]); };
+        wrap.appendChild(el("div", { class: "swm-own" }, [head, el("p", { text: "That section was designed for this item. From here you set:" }),
+          el("ul", {}, [li(true, "Its price"), li(true, "Where its Buy button goes"), li(true, "Whether it is showing, sold out or hidden"),
+            li(false, "Its name, words and photos are part of the page. " + (you ? "Ask Stray Wolf to change them." : "Change them in the website's files."))])]));
+        return { el: wrap, mark: function () {}, paint: function () { head.textContent = (d.show === "hidden" ? "Hidden from the " : "Own section on the ") + pageWords(first.page); link(first); } };
+      }
+      var part = function (tag, cls, name) { return el(tag, { class: cls, "data-part": name }); };
+      var pic = part("div", "swm-pc-ph", "photo"), tags = part("p", "swm-pc-tags", "tag"), name = part("b", "swm-pc-name", "name"), when = part("p", "swm-pc-when", "when"), desc = part("p", "swm-pc-desc", "desc"),
+        opt = part("div", "swm-pc-opt", "opt"), ends = part("p", "swm-pc-when", "ends"), price = part("p", "swm-pc-price", "price"), buy = part("span", "", "buy"), body = el("div", { class: "swm-pc-b" }, [name, when, desc, opt, ends, el("div", { class: "swm-pc-foot" }, [price, buy])]);
+      var card = el("div", { class: "swm-pc", "aria-hidden": "true" }, [pic, body]), shot = null;
+      Object.keys(where.look || {}).forEach(function (k) { card.style.setProperty("--pc-" + k, where.look[k]); });
+      wrap.appendChild(el("div", { class: "swm-site" }, [card, el("p", { class: "swm-site-w" }, [head, sub])]));
+      function paint() {
+        var p = placeOf(d), isClass = d.kind === "class", c = draftCost(), photo = d.photos.concat(st.pending)[0] || null;
+        var page = p.none ? "" : pageWords(p.page), spot = page + (p.under ? ", under " + p.under : ""), words = isClass ? where.book || "Sign up" : where.buy || "Buy";
+        head.textContent = p.none ? "Not on a page yet" : d.show === "hidden" ? "Hidden from the " + page : spot;
+        sub.textContent = p.none ? (isClass ? whoseCap + " has no list for classes yet." : "No page of " + whose + " lists items like this one yet.") + (you ? " Ask Stray Wolf to add one." : "")
+          : d.show === "hidden" ? "Set it to Showing and it appears on the " + spot + ", looking like this."
+          : d.show === "sold" ? "Shoppers see it marked " + (isClass ? "Full" : "Sold out") + ", with no " + words + " button."
+          : "This is the card shoppers see. It changes as you type.";
+        link(p); card.classList.toggle("is-off", !!p.none || d.show === "hidden"); card.classList.toggle("is-sold", d.show === "sold");
+        // The photo is drawn again only when the main photo is another one, so typing never makes it blink.
+        if (photo !== shot) { shot = photo; fill(pic, photo ? [photo.key ? photoImg(picPath(photo.key), "") : el("img", { alt: "", src: photo.url || "" })] : []); }
+        pic.hidden = !photo;
+        fill(tags, [c && c.on ? el("span", { class: "is-sale", text: c.pct ? c.pct + "% off" : "Sale" }) : null, d.tag ? el("span", { text: d.tag === "new" ? "New" : "Featured" }) : null]);
+        tags.hidden = !tags.firstChild; if (photo) pic.appendChild(tags); else body.insertBefore(tags, name);
+        name.textContent = d.name || "Its name"; name.classList.toggle("is-empty", !d.name);
+        when.textContent = isClass ? [whenWords(d.when, true), d.seats].filter(Boolean).join(" · ") : ""; when.hidden = !when.textContent;
+        desc.textContent = d.desc || ""; desc.hidden = !d.desc;
+        fill(opt, d.options.filter(function (o) { return o.name && o.choices.some(function (ch) { return ch.name; }); }).map(function (o) {
+          var costs = o.choices.map(function (ch) { return ch.priceText != null ? toCents(ch.priceText) : ch.price; }), priced = costs.some(function (v) { return v != null; });
+          return el("p", {}, [el("b", { text: o.name + ": " }), o.choices.map(function (ch, i) {
+            var v = costs[i] != null ? costs[i] : c && c.base; return ch.name ? ch.name + (priced && v != null ? " " + money(c.now(v)) : "") : "";
+          }).filter(Boolean).join(", ")]);
+        }));
+        ends.textContent = c && c.on && c.ends ? "Sale ends " + dayWords(c.ends) : ""; ends.hidden = !ends.textContent;
+        fill(price, c ? [c.from ? "From " : null, c.before != null ? el("s", { text: money(c.before) }) : null, money(c.low)] : []);
+        buy.hidden = d.show !== "sold" && !(d.link || "").trim();
+        buy.className = d.show === "sold" ? "swm-pc-sold" : "swm-pc-buy"; buy.textContent = d.show === "sold" ? (isClass ? "Full" : "Sold out") : words;
+      }
+      return { el: wrap, paint: paint, mark: function (which) { Array.prototype.forEach.call(wrap.querySelectorAll("[data-part]"), function (e) { e.classList.toggle("is-mark", !!which && e.getAttribute("data-part") === which); }); } };
     }
+    // The open item's price as the website shows it today, worked out from what is typed, with the same sums as
+    // shop.js and SW Core: the lowest of its own price and its choices', "from" when they differ, and on a sale the
+    // regular one to cross out. now(cents) is a price with the sale taken off. null: no price at all.
+    function draftCost() {
+      var d = st.draft, base = draftPrice(), s = d.sale || {}, pct = Number(s.pct) || 0, cut = typeof s.price === "number" ? s.price : toCents(s.price);
+      var on = !!d.sale && base != null && (!s.ends || s.ends >= today) && (pct ? pct >= 1 && pct <= 95 : cut != null && cut < base);
+      var now = function (v) { return !on ? v : pct ? Math.round(v * (100 - pct) / 100) : v === base ? cut : v; };
+      var all = base != null ? [base] : [];
+      d.options.forEach(function (o) { o.choices.forEach(function (ch) { var v = ch.priceText != null ? toCents(ch.priceText) : ch.price; if (v != null) all.push(v); }); });
+      if (!all.length) return null;
+      var low = Math.min.apply(null, all.map(now)), was = Math.min.apply(null, all);
+      return { base: base, low: low, from: Math.max.apply(null, all.map(now)) > low, before: on && was > low ? was : null, on: on, pct: pct, ends: s.ends, now: now };
+    }
+    // Beside a box of an item that has its own section on a page: the website doesn't read this one.
+    function onlyTag() { return el("span", { class: "swm-only", text: "Only in this list", title: "This helps you find the item here. On " + whose + ", its section has its own words and photos." }); }
     // A small (i): its words show on hover, keyboard focus or a tap, so the form itself stays short. title is the
     // fallback where the page has no tooltips of its own.
     function tipBtn(text, about) { return el("button", { type: "button", class: "swm-i", "aria-label": (about ? about + ", more: " : "More: ") + text, title: text }, [ico("info", 14)]); }
@@ -511,7 +667,7 @@
 
     /* Photos: up to five, the first is the main one. Drag to move (or the arrow keys on a photo), x takes one off.
        On a saved item a new photo goes up at once; on a new one it waits for the first save. */
-    function photosPart() {
+    function photosPart(own) {
       var d = st.draft, wrap = el("section", { class: "swm-sec swm-card swm-photos", "aria-label": "Photos" });
       var paint = function () {
         var list = d.photos.concat(st.pending), room = MAX.photos - list.length;
@@ -521,15 +677,16 @@
           [ico("photo", list.length ? 18 : 24), el("span", { text: list.length ? "Add" : "Add photos" }), list.length ? null : el("small", { text: "Upload, or drag photos here. Up to 5." })])]));
         dropFiles(grid, paint);
         var sel = list[Math.min(st.sel, list.length - 1)];
-        var alt = sel ? input("swm-alt", sel.alt || "", { maxlength: String(MAX.alt), class: "swm-noedit-not", oninput: function () { sel.alt = alt.value; if (!sel.local && !sel.pick) changed(); auto.hidden = true; } }) : null;
+        var alt = sel ? input("swm-alt", sel.alt || "", { maxlength: String(MAX.alt), class: "swm-noedit-not", title: "What this photo shows, in a few words", oninput: function () { sel.alt = alt.value; if (!sel.local && !sel.pick) changed(); auto.hidden = true; } }) : null;
         var auto = el("span", { class: "swm-auto", hidden: !(sel && (sel.from || sel.pick || sel.alt === d.name)) }, [ico("sparkle", 12), "Filled in for you"]);
         fill(wrap, [
           el("div", { class: "swm-card-hd" }, [el("h3", { text: "Photos" }), el("span", { class: "swm-count", text: list.length + " of " + MAX.photos }),
-            list.length > 1 ? tipBtn("Drag a photo to move it. The first one is the main photo on " + whose + "; the rest show when someone opens it.", "Photos") : null]), grid,
+            list.length > 1 ? tipBtn("Drag a photo to move it. The first one is the main photo" + (own ? "." : " on " + whose + "; shoppers swipe to see the rest."), "Photos") : null, own ? onlyTag() : null]), grid,
           el("div", { class: "swm-ph-acts" }, [
             el("button", { class: "swm-btn plain is-sm", type: "button", disabled: room <= 0, title: "Choose from the photos already on " + whose, onclick: function () { openPicker(paint); } }, [ico("globe", 14), "Pick from " + whose])]),
           sel ? el("div", { class: "swm-f swm-alt" }, [el("div", { class: "swm-lblrow is-tip" }, [el("label", { for: "swm-alt" }, [(st.sel === 0 ? "Main photo" : "Photo " + (st.sel + 1)) + " description"]),
             tipBtn("Read aloud to people who can't see the photo, and read by Google. Change it if it's not right.", "Photo description"), auto]), alt]) : null]);
+        cardPaint();
       };
       paint(); return wrap;
     }
@@ -598,7 +755,7 @@
     /* Details: name, price and category side by side, the description, and whether it's a class (a date and seats). */
     /* The basics every item has: name, price, category, description and where its Buy button goes. */
     var choicePaint = function () {};
-    function basicsPart() {
+    function basicsPart(own) {
       var d = st.draft, c = kind(), cats = [];
       shop.items.forEach(function (x) { if (x.cat && cats.indexOf(x.cat) < 0) cats.push(x.cat); });
       var name = input("swm-name", d.name, { maxlength: String(MAX.name), placeholder: "What it's called", required: true, title: "The item's name, as buyers see it", oninput: function () { d.name = name.value; } });
@@ -618,13 +775,13 @@
       var test = el("a", { class: "swm-test", target: "_blank", rel: "noopener", title: "Opens the link in a new tab, to check it goes to the right place", hidden: true }, ["Test it", ico("ext", 12)]);
       var testable = function () { var v = lk.value.trim(); test.hidden = !/^(https:\/\/)?[\w-]+(\.[\w-]+)+\/\S*/i.test(v); test.href = /^https:/i.test(v) ? v : "https://" + v; };
       lk.oninput = function () { d.link = lk.value; testable(); }; testable();
-      var optional = function (text, id) { return el("label", { for: id }, [text + " ", el("em", { text: "(optional)" })]); };
-      return el("section", { class: "swm-sec swm-card", "aria-label": "Details" }, [el("div", { class: "swm-grid" }, [
-        field("Name", name, null, "is-span"),
-        field("Price", el("div", { class: "swm-money" }, [el("span", { "aria-hidden": "true", text: "$" }), price]), null, null, sqNote),
-        field(optional("Category", "swm-cat"), cat),
-        field(optional("Description", "swm-desc"), desc, null, "is-span", left),
-        el("div", { class: "swm-f is-span" }, [el("div", { class: "swm-lblrow" }, [el("label", { for: "swm-link", text: "Buy link" }), test]), lk, el("small", { class: "swm-muted", id: "swm-link-h", text: c.help })])]),
+      // A box's label: "(optional)" beside it, or, on an item with its own section of a page, "Only in this list".
+      var label = function (text, id, must) { return own ? el("div", { class: "swm-lblrow" }, [el("label", { for: id, text: text }), onlyTag()]) : must ? text : el("label", { for: id }, [text + " ", el("em", { text: "(optional)" })]); };
+      var only = own ? " is-only" : "";
+      var nameF = field(label("Name", "swm-name", true), name, null, "is-span" + only), catF = field(label("Category", "swm-cat"), cat, null, only.trim()), descF = field(label("Description", "swm-desc"), desc, null, "is-span" + only, left);
+      var priceF = field("Price", el("div", { class: "swm-money" }, [el("span", { "aria-hidden": "true", text: "$" }), price]), null, null, sqNote);
+      var linkF = el("div", { class: "swm-f is-span" }, [el("div", { class: "swm-lblrow" }, [el("label", { for: "swm-link", text: "Buy link" }), test]), lk, el("small", { class: "swm-muted", id: "swm-link-h", text: c.help })]);
+      return el("section", { class: "swm-sec swm-card", "aria-label": "Details" }, [el("div", { class: "swm-grid" }, own ? [priceF, catF, linkF, nameF, descF] : [nameF, priceF, catF, descF, linkF]),
         cats.length ? el("datalist", { id: "swm-cats" }, cats.map(function (c) { return el("option", { value: c }); })) : null]);
     }
     // The price as typed in the editor right now, in cents (the saved one until it's changed).
@@ -975,7 +1132,7 @@
 
     /* ---------- start ---------- */
     root.addEventListener("keydown", function (e) { if (e.key === "Escape" && !pop && st.open && !e.target.closest("dialog") && !e.defaultPrevented) { closeItem(); } });
-    paintTop(); paintChips(); paintList();
+    paintTop(); paintChips(); paintList(); loadWhere();
     if (shop.items.some(function (x) { return !(x.photos || []).length; })) lookForPhotos();
     return {
       el: root, update: update, open: function (id) { openItem(id); }, add: function () { openItem(null); },
@@ -1026,6 +1183,8 @@
         keep(what, before); return answer({ skipped: skipped });
       }
       if (path === "/undo") { var h = shop.history.filter(function (x) { return x.id === b.id; })[0]; if (!h || !snaps[h.id]) return no("That change is too old to undo."); shop.items = copy(snaps[h.id]); keep("Undid: " + h.what, before); return answer(); }
+      // Where the items show: a made-up Shop page with one list under a heading for each category, and no link to open.
+      if (path === "/where") return { ok: true, from: "https://example.com", pages: [{ path: "/shop", name: "Shop", url: "" }], lists: [{ page: 0, grouped: true }], spots: [], look: {} };
       if (path === "/site-photos") return { ok: true, from: "https://example.com", pages: 1, photos: [], suggest: {}, listings: [] };
       if (path === "/listing-photos") return { ok: true, photos: {} };
       if (path === "/photo-from") return { ok: true, added: 0, failed: [], shop: copy(shop) };

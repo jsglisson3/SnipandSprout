@@ -292,9 +292,10 @@ const workshopActsHome = `<div class="band__acts">
         ${calendar}
       </div>`;
 // On Workshops the seats come from Dani's shop list (classes kept in Stray Wolf Admin, each with its
-// Square checkout link). Until that list has a class, the button inside the box is what shows.
+// Square checkout link). Until that list has a class, the button inside the box is what shows. Its id is where
+// the shop manager's See it there lands for a class (workshops#reserve).
 const workshopActs = `<div class="band__acts">
-        <div class="seats" data-shop data-kind="class" data-group="off">
+        <div class="seats" id="reserve" data-shop data-kind="class" data-group="off">
           <a class="btn" href="${C.workshop}" target="_blank" rel="noopener">Reserve your spot ${I.out}</a>
         </div>
         ${calendar}
@@ -482,11 +483,13 @@ const shopSection = read('src/shop-section.html')
 // window opens its tab below. The drawings are src/shop-picks/*.svg, put in the page itself so site.css can
 // grow the plants in. Each window follows its item in
 // her shop list like its tab does (vendor/shop.js): today's price on the marker, and gone while the item is
-// Hidden. The sprout by the title is the one the section's own title carried.
+// Hidden. The sprout by the title is the one the section's own title carried. Each window's id (kits, tbar,
+// pbar) is the address the shop manager's See it there opens: SW Core reads the id on the first data-shop-item
+// for each item, which is this window, and site.js opens that item's tab and moves down to it.
 const drawnBy = /^<!--[\s\S]*?-->\n/;
 const shopSprout = read('src/shop-section.html').match(/<span class="sns-sprout">[\s\S]*?<\/span>/)[0];
 const pick = (key, item, href, name, price, where) =>
-  `    <li data-in data-shop-item="${item}"><a class="pick pick--${key}" href="${href}"><span class="pick__stage"><span class="pick__win">`
+  `    <li id="${href.slice(1)}" data-in data-shop-item="${item}"><a class="pick pick--${key}" href="${href}"><span class="pick__stage"><span class="pick__win">`
   + `<span class="pick__marker"><span class="pick__sign"><b class="pick__name">${name}</b><span class="pick__price" data-shop-price>${price}</span></span></span>`
   + `${read(`src/shop-picks/${key}.svg`).replace(drawnBy, '').trim()}</span><span class="pick__shelf"></span></span>`
   + `<span class="pick__where">${where}</span></a></li>`;
