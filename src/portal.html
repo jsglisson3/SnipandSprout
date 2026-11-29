@@ -36,11 +36,11 @@
   .wrap{max-width:940px;margin:0 auto;padding:0 20px}
   main.wrap{flex:1 0 auto;width:100%;padding-bottom:64px}
 
-  /* ---------- header: a charcoal Stray Wolf strip (who runs the portal, private, Help, Log out), then a white row
-     with whose portal it is and a link to each page of the portal (site-notes.js draws and styles the links).
-     Jeremy picked this on Nov 17 2026; the pages on Nov 24 2026. ---------- */
+  /* ---------- header: a charcoal Stray Wolf strip (who runs the portal, private, Help, Log out). The pages are a white
+     side menu beside the page, like Stray Wolf's admin (site-notes.js draws and styles it; a phone keeps the bar along
+     the bottom). The strip: Nov 17 2026; the pages: Nov 24 2026; the side menu: Nov 29 2026. ---------- */
   .sw-head{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 6px 18px -16px rgb(36 34 31 / .5)}
-  .sw-head .wrap{max-width:1440px;display:flex;align-items:center}
+  .sw-head .wrap{max-width:none;padding:0 clamp(16px,2vw,28px);display:flex;align-items:center}
   .sw-strip{background:var(--char);color:#f4f2ee}
   .sw-strip .wrap{gap:14px;min-height:46px}
   .sw-brand{display:flex;align-items:center;min-height:24px;border-radius:6px}
@@ -55,48 +55,29 @@
   .head-acts button:hover{background:rgb(255 255 255 / .1)}
   .head-acts svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   /* whose portal: their logo on a small white tile and their name, then the links */
-  .sw-row .wrap{min-height:58px}
-  .sw-lead{display:flex;align-items:center;gap:11px;flex:none;min-height:38px}
-  .sw-row .sw-nav:not([hidden]){flex:1;min-width:0;border:0;margin-left:16px;padding-left:6px;border-left:1px solid var(--line)}
-  .sw-tile{display:grid;place-items:center;height:38px;min-width:38px;padding:5px 7px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 8px -4px rgb(36 34 31 / .22)}
-  .sw-tile img{display:block;height:26px;width:auto;max-width:92px;object-fit:contain}
-  .sw-who{font-size:15.5px;font-weight:650;line-height:1.2;color:var(--ink);white-space:nowrap}
 
-  /* ---------- welcome ---------- */
-  .hero{display:flex;align-items:center;gap:20px;padding:30px 0 6px}
-  .plate{flex:none;display:grid;place-items:center;width:84px;height:84px;background:var(--card);border-radius:16px;padding:10px;
-         box-shadow:0 0 0 1px var(--line),0 16px 34px -20px rgba(36,34,31,.35)}
-  .plate img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+  /* ---------- Home: today's date, a welcome and one line on what needs them (site-notes.js fills both), then Needs
+     you and Website visitors with their website beside them (.hm, laid out by site-notes.js) ---------- */
+  .hm-top{padding:30px 0 0}
+  .hm-date{margin:0 0 8px;font:500 12.5px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .hm-date:empty{display:none}
+  .site{display:grid;gap:12px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+  .site .shot{display:block;text-decoration:none}
+  .site p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.45}
+  .site p b{color:var(--ink);font-weight:600}
+  .visit{display:inline-flex;align-items:center;gap:6px;justify-self:start;min-height:32px;font-weight:600;font-size:14.5px;color:var(--accent-text);text-decoration:none}
+  .visit:hover{text-decoration:underline;text-underline-offset:3px}
+  .visit svg{width:15px;height:15px}
+  .site a:focus-visible{outline:3px solid var(--accent-hi);outline-offset:3px;border-radius:10px}
   h1{font:700 30px/1.15 var(--slab);letter-spacing:-.005em;margin:0 0 4px;text-wrap:balance}
   .lead{margin:0;color:var(--muted);font-size:16px}
-  .hero > div:nth-child(2){flex:1;min-width:0}
 
-  /* ---------- Need changes? The way into Edit mode, in the same calm white card as the boxes ---------- */
-  .edit{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:14px 18px;align-items:center;color:var(--ink);border-radius:16px;padding:18px 18px 18px 20px;text-decoration:none;cursor:pointer;
-        background:var(--card);box-shadow:0 0 0 1px var(--line),0 10px 26px -18px rgba(36,34,31,.28);transition:box-shadow .18s}
-  .edit:hover{box-shadow:0 0 0 2px var(--accent),0 12px 26px -16px rgba(194,84,27,.4)}
-  .edit .ic{width:46px;height:46px;border-radius:13px;background:var(--accent-soft);color:var(--accent-text);display:grid;place-items:center}
-  .edit .ic svg{width:23px;height:23px}
-  .edit h2{margin:0;font:700 23px/1.2 var(--slab);letter-spacing:-.005em}
-  .edit em{font-style:normal}
-  .edit .t{color:var(--muted);font-size:15.5px;line-height:1.45;margin:4px 0 0;max-width:460px}
-  .edit .go{position:relative;display:flex;justify-content:center;align-items:center;gap:8px;background:var(--accent);color:#fff;font-weight:650;font-size:15.5px;border-radius:11px;min-height:46px;padding:0 18px;white-space:nowrap;transition:background .15s}
-  .edit .go svg{width:18px;height:18px;transition:transform .2s}
-  .edit:hover .go{background:#a94816}.edit:hover .go svg{transform:translateX(3px)}
-  .edit:focus-visible{outline:3px solid var(--accent-hi);outline-offset:4px}
-  .edit[data-edit-mode="soon"]{box-shadow:0 0 0 1px var(--line)}
-  .edit[data-edit-mode="soon"] .go{background:var(--stone);color:var(--muted)}
-  .edit .soon,.edit[data-edit-mode="soon"] .ready{display:none}.edit[data-edit-mode="soon"] .soon{display:inline}
-  /* their website, framed, inside the Edit mode card (light and subtle) */
-  .edit.has-shot{grid-template-columns:300px minmax(0,1fr);gap:26px;padding:14px 22px 14px 14px}
+  /* their website, framed, beside Home (light and subtle) */
   .shot{position:relative;border-radius:10px;overflow:hidden;background:var(--stone);box-shadow:0 0 0 1px var(--line),0 10px 24px -16px rgba(36,34,31,.4)}
   .shot .bar{display:flex;align-items:center;gap:5px;height:28px;padding:0 9px;background:#f1ede7;border-bottom:1px solid var(--line)}
   .shot .bar i{width:7px;height:7px;border-radius:50%;background:#d8d1c6}
   .shot .bar span{margin-left:8px;flex:1;height:18px;border-radius:9px;background:#fff;font:500 12.5px/18px var(--mono);color:#6f685e;padding:0 8px;letter-spacing:.02em;overflow:hidden;white-space:nowrap}
   .shot img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:top}
-  .has-shot .side{display:flex;flex-direction:column;gap:14px;min-width:0}
-  .has-shot .go{align-self:flex-start}
-  @media (max-width:760px){.edit.has-shot{grid-template-columns:1fr;padding:14px}.has-shot .go{align-self:stretch}}
 
   /* ---------- Your requests: what they've asked for, and where each one stands (filled in by site-notes.js) ---------- */
   .rq{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
@@ -143,8 +124,8 @@
   .bh .grow{flex:1;min-width:0}
   .box b{display:block;font-size:16.5px;line-height:1.3;font-weight:650}
   .bh span{display:block;color:var(--muted);font-size:14px;line-height:1.4;margin-top:1px}
-  .box .tap{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border:0;border-radius:999px;background:var(--accent-soft);color:var(--accent-text);font:600 14px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
-  .box:hover .tap{background:var(--accent);color:#fff}
+  .box .tap{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border:1px solid #cfc8bd;border-radius:10px;background:var(--card);color:var(--ink);font:600 14px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
+  .box:hover .tap{border-color:var(--ink)}
   .box .tap:focus-visible{outline:3px solid var(--accent-hi);outline-offset:2px}
 
   .boxes{display:grid;gap:12px;margin:0;padding:0;list-style:none}
@@ -184,12 +165,6 @@
   .soc .off{display:inline-flex;align-items:center;gap:8px;min-width:0;color:var(--soft);padding-left:21px}
   .soc .off em{flex:none;font:400 12.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-style:normal;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 9px}
 
-  /* ---------- private ---------- */
-  /* "private" reassurance: one quiet row */
-  .kept{list-style:none;margin:44px 0 0;padding:12px 18px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 26px;border:1px solid var(--line);border-radius:14px;font-size:13.5px;color:var(--muted)}
-  .kept li{display:flex;align-items:center;gap:7px}
-  .kept svg{flex:none;width:16px;height:16px;color:var(--sage)}
-
   /* ---------- footer ---------- */
   [data-site-notes-spacer]{background:var(--char)}
   .sw-foot{background:var(--char);color:#d8d2c8}
@@ -206,31 +181,23 @@
   .sw-foot .fine .lock{display:inline-flex;align-items:center;gap:6px}
   .sw-foot .fine svg{width:13px;height:13px}
 
-  @media (min-width:1800px){body{font-size:17px}.wrap{max-width:1040px}.hero{padding-top:36px}.plate{width:96px;height:96px}h1{font-size:33px}
-    .edit h2{font-size:25px}.box b{font-size:17.5px}.sw-brand img{height:26px}.facts dd,.soc li{font-size:15.5px}.logo-now{height:110px}.logo-now img{max-height:84px}}
-  @media (min-width:2400px){body{font-size:18.5px}.wrap{max-width:1160px}.sw-head .wrap{max-width:1640px}.sw-foot .wrap{max-width:1400px}.plate{width:108px;height:108px}h1{font-size:37px}.lead{font-size:18px}
-    .edit h2{font-size:28px}.edit .t{font-size:17px}.edit .go{font-size:17px;min-height:52px}.box b{font-size:19px}.bh span{font-size:15.5px}.box .tap{font-size:15px}
+  @media (min-width:1800px){body{font-size:17px}.wrap{max-width:1040px}h1{font-size:33px}
+    .box b{font-size:17.5px}.sw-brand img{height:26px}.facts dd,.soc li{font-size:15.5px}.logo-now{height:110px}.logo-now img{max-height:84px}}
+  @media (min-width:2400px){body{font-size:18.5px}.wrap{max-width:1160px}.sw-foot .wrap{max-width:1400px}h1{font-size:37px}.lead{font-size:18px}
+    .box b{font-size:19px}.bh span{font-size:15.5px}.box .tap{font-size:15px}
     .bh .ic{width:44px;height:44px}.now-k{font-size:15px}.facts dt,.soc li > span:first-child{font-size:14.5px}.facts dd,.soc li{font-size:17px}
-    .facts div,.soc li{grid-template-columns:110px 1fr}.logo-now{height:124px}.logo-now img{max-height:94px}.kept{font-size:15px}.sw-brand img{height:28px}}
+    .facts div,.soc li{grid-template-columns:110px 1fr}.logo-now{height:124px}.logo-now img{max-height:94px}.sw-brand img{height:28px}}
   @media (max-width:699px){
     .pics{grid-template-columns:repeat(3,1fr)}
   }
   @media (max-width:560px){
-    .sw-strip .wrap{min-height:44px;gap:10px}.sw-brand img{height:22px}.sw-row .wrap{min-height:52px}
-    .hero{gap:14px;padding:22px 0 0}.plate{width:60px;height:60px;padding:7px;border-radius:13px}.plate.wide{width:104px;padding:7px 9px}
+    .sw-strip .wrap{min-height:44px;gap:10px}.sw-brand img{height:22px}
     h1{font-size:23px}.lead{font-size:15px}
-    .edit{grid-template-columns:auto 1fr;padding:16px;gap:12px 14px}.edit .ic{width:40px;height:40px;border-radius:11px}.edit .ic svg{width:20px;height:20px}
-    .edit h2{font-size:21px}.edit .go{grid-column:1/-1;min-height:50px;font-size:16px}
     .box{padding:14px}.bh{gap:10px}.box .tap{padding:0 12px}
     .facts div,.soc li{grid-template-columns:84px 1fr}
     .soc{gap:10px}.soc li{grid-template-columns:1fr;gap:1px}.soc .off{flex-wrap:wrap;row-gap:4px}
-    .kept{padding:12px 14px;justify-content:flex-start;flex-direction:column;align-items:flex-start;gap:8px}
   }
   @media (max-width:860px){.secure:has(~ .head-acts:not(:empty)){display:none}}
-  /* their name gives way when the links run short of room (site-notes.js measures, and marks them .snug), and on a phone */
-  .sw-lead:has(~ .sw-nav.snug) .sw-who{display:none}
-  @media (max-width:860px){.sw-lead:has(~ .sw-nav:not([hidden])) .sw-who{display:none}.sw-row .sw-nav:not([hidden]){margin-left:8px;padding-left:0;border-left:0}}
-  @media (max-width:720px){.sw-tile{height:34px;min-width:34px;padding:4px 6px}.sw-tile img{height:24px;max-width:72px}}
   @media (max-width:560px){.head-acts button{padding:0 9px}}
   @media (max-width:640px){.sw-tag:has(~ .head-acts:not(:empty)){display:none}}
   @media (max-width:420px){.sw-tag{display:none}}
@@ -255,69 +222,52 @@
       <span class="head-acts" data-portal-actions data-booking-url="https://calendar.app.google/XseK2nweRYW1hea37"></span>
     </div>
   </div>
-  <!-- Whose portal it is, then a link to each page below, "Need changes?" and Edit my website (site-notes.js fills it in after login) -->
-  <div class="sw-row">
-    <div class="wrap">
-      <span class="sw-lead"><span class="sw-tile"><img src="../logo.svg" alt=""></span><span class="sw-who">Snip &amp; Sprout Co.</span></span>
-      <nav class="sw-nav" data-portal-nav hidden aria-label="Your portal"></nav>
-    </div>
-  </div>
 </header>
 
+<!-- The side menu (site-notes.js fills it in after login): their logo and name, Edit my website, a link to each page
+     below with its count, and Let's talk at its foot. data-edit-href is where Edit my website opens their site. -->
+<div class="sw-shell">
+<nav class="sw-rail" data-portal-nav data-rail data-edit-href="{{home}}" hidden aria-label="Your portal"></nav>
 <main class="wrap">
   <!-- The portal is cut into pages: each <section id data-page="its name"> below is one, and the first is Home. Only one
-       shows at a time; site-notes.js draws the header's links, the phone's bar and the link back to Home, and leaves
+       shows at a time; site-notes.js draws the side menu, the phone's bar and the link back to Home, and leaves
        out Messages or Shop for a client who has none (see "The pages of their portal" in site-notes.js). -->
 
-  <!-- Home: what needs them, the way to ask for a change, then each other page with where it stands -->
+  <!-- Home: what needs them and their website's visitors, with their website beside them -->
   <section id="home" data-page="Home">
-    <div class="hero" data-area="Welcome">
-      <div class="plate"><img src="../logo.svg" alt="The Snip &amp; Sprout Plant Co. logo" width="149" height="113"></div>
+    <div class="hm-top" data-area="Welcome">
+      <p class="hm-date" data-home-date></p>
+      <h1>Welcome back.</h1>
+      <p class="lead" data-home-say></p>
+    </div>
+
+    <div class="hm">
       <div>
-        <h1>Welcome, Snip &amp; Sprout Co.</h1>
-        <p class="lead">What needs you is first. Each part of your website has its own page.</p>
+        <!-- Needs you: a question from Stray Wolf, new messages, anything not sent yet (site-notes.js fills the list) -->
+        <section class="pp-sec" aria-labelledby="needs-h">
+          <div class="pp-h"><div><h2 id="needs-h">Needs you <span class="pp-n hot" data-needs-n hidden></span></h2></div></div>
+          <div class="pp-card"><ul class="pp-rows" data-needs></ul></div>
+        </section>
+
+        <!-- Website visitors: a few numbers from Google Analytics, each with its last four weeks. site-notes.js asks
+             /api/stats after login and draws the card in the empty box; hidden until real numbers come (the demo shows
+             sample ones). -->
+        <section class="pp-sec" data-stats hidden aria-labelledby="stats-h">
+          <div class="pp-h"><div><h2 id="stats-h">Website visitors</h2><p data-stat="range">Last 4 weeks</p></div></div>
+          <div class="wv"></div>
+        </section>
       </div>
-    </div>
 
-    <!-- Needs you: a question from Stray Wolf, new messages, anything not sent yet (site-notes.js fills the list) -->
-    <section class="pp-sec" aria-labelledby="needs-h">
-      <div class="pp-h"><div><h2 id="needs-h">Needs you <span class="pp-n hot" data-needs-n hidden></span></h2></div></div>
-      <div class="pp-card"><ul class="pp-rows" data-needs></ul></div>
-    </section>
-
-    <!-- Need changes? Opens their website in Edit mode, where they point at what they'd like changed -->
-    <div class="pp-sec">
-      <a class="edit has-shot" href="{{home}}" data-edit-mode="{{home}}">
-        <div class="shot" aria-hidden="true"><div class="bar"><i></i><i></i><i></i><span>snipandsproutco.com</span></div><img src="brand/site-preview.jpg" alt="" width="960" height="600"></div>
-        <div class="side">
-          <div>
-            <h2>Need changes?</h2>
-            <p class="t">Open your website, tap the part you mean, and say what you'd like. Stray Wolf makes the change.</p>
-          </div>
-          <div class="go">Edit my website<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <!-- Their website: its picture opens it in a new tab. Edit my website is in the side menu. -->
+      <aside class="pp-sec hm-side" aria-labelledby="site-h">
+        <div class="pp-h"><div><h2 id="site-h">Your website</h2></div></div>
+        <div class="site">
+          <a class="shot" href="{{home}}" target="_blank" rel="noopener" title="Open your website in a new tab"><div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>snipandsproutco.com</span></div><img src="brand/site-preview.jpg" alt="Your website's homepage" width="960" height="600"></a>
+          <p>Need a change? Use <b>Edit my website</b>, tap the part you mean, and say what you'd like.</p>
+          <a class="visit" href="{{home}}" target="_blank" rel="noopener" title="Open your website in a new tab">Visit your website<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
         </div>
-      </a>
+      </aside>
     </div>
-
-    <!-- Your website: the other pages, each with where it stands (site-notes.js fills the list) -->
-    <section class="pp-sec" aria-labelledby="glance-h">
-      <div class="pp-h"><div><h2 id="glance-h">Your website</h2></div></div>
-      <div class="pp-card"><ul class="pp-rows" data-glance></ul></div>
-    </section>
-
-    <!-- Website visitors: a few numbers from Google Analytics, each with its last four weeks. site-notes.js asks
-         /api/stats after login and draws the card in the empty box; hidden until real numbers come (the demo shows
-         sample ones). -->
-    <section class="pp-sec" data-stats hidden aria-labelledby="stats-h">
-      <div class="pp-h"><div><h2 id="stats-h">Website visitors</h2><p data-stat="range">Last 4 weeks</p></div></div>
-      <div class="wv"></div>
-    </section>
-
-    <ul class="kept" aria-label="Your portal is private">
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Only with your password</li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Sent only to Stray Wolf</li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Your visitors never see it</li>
-    </ul>
   </section>
 
   <!-- Messages: what people send with the form on the website, for a client whose form sends to the notes service.
@@ -392,6 +342,7 @@
 {{photos}}
   </template>
 </main>
+</div>
 
 <footer class="sw-foot" data-keep>
   <div class="wrap">
@@ -402,7 +353,7 @@
     </div>
     <div class="rule"></div>
     <div class="fine">
-      <span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Private page for Snip &amp; Sprout Co.</span>
+      <span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Private page for Snip &amp; Sprout Co.. Only your password opens it.</span>
       <a href="https://straywolftech.com/privacy.html" rel="noopener">Privacy</a>
       <a href="https://straywolftech.com/terms.html" rel="noopener">Terms</a>
       <span>© 2026 Stray Wolf Technology</span>

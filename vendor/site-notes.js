@@ -71,6 +71,11 @@
  *     data-page-short="Info"                         its name in the phone's bar, when the full one is too long
  *     data-page-about="Items, prices and photos"     its line in Home's list
  *     data-page-wide                                 a wider page, for the shop's table
+ *   <nav data-portal-nav data-rail data-edit-href="/">  the pages as a side menu (their logo and name, Edit my
+ *                                                  website, each page with its count, Let's talk at its foot); a
+ *                                                  phone keeps the bar along the bottom. Without data-rail the
+ *                                                  links run along the header as before.
+ *   On Home: [data-home-date] today's date, [data-home-say] "2 things need you. Everything else is up to date."
  *   Home's two lists are filled in here: <ul data-needs> with <span data-needs-n hidden> (what needs them: a
  *   question from Stray Wolf, new messages, notes not sent yet) and <ul data-glance> (each other page with where
  *   it stands). A page with no [data-page] gets none of this.
@@ -624,7 +629,7 @@
     ".fp-want{color:var(--ink);font-weight:500}",
     ".fp-acts{display:flex;align-items:center;gap:4px;padding-left:6px}",
     ".fp-b{min-height:36px;padding:0 13px;display:inline-flex;align-items:center;gap:7px;font:600 13.5px/1 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:9px;cursor:pointer;text-decoration:none;white-space:nowrap}",
-    ".fp-b:hover{border-color:var(--accent)}.fp-b.main{justify-content:center;min-width:6.6em;color:#fff;background:var(--accent);border-color:var(--accent);margin-right:4px}.fp-b.main:hover{background:#a94816}",
+    ".fp-b:hover{border-color:var(--accent)}.fp-b.main{justify-content:center;min-width:6.6em;color:var(--ink);background:var(--card);border-color:#cfc8bd;margin-right:4px}.fp-b.main:hover{border-color:var(--ink)}",
     ".fp-b.del{color:#b4361c}.fp-b.del:hover{border-color:#b4361c}.fp-b[disabled]{opacity:.6;cursor:default}",
     ".fp-i{width:36px;height:36px;display:inline-grid;place-items:center;border:0;border-radius:9px;background:none;color:var(--soft);cursor:pointer}",
     "span.fp-i{cursor:default}a.fp-i:hover,button.fp-i:hover{background:var(--stone);color:var(--ink)}.fp-i.done{color:var(--sage)}.fp-i.done:hover{color:var(--sage)}.fp-i.del:hover{color:#b4361c;background:#fbeae5}",
@@ -669,6 +674,42 @@
     ".sp-none{margin:0;padding:16px 22px 18px;background:var(--card);border:1px solid var(--line);border-radius:16px;color:var(--muted);font-size:15px}",
 
     /* ---- The pages of their portal ([data-page]) ---- */
+    // the side menu ([data-rail]): white, beside the page, like Stray Wolf's admin. A phone keeps the bottom bar and
+    // the menu becomes one row under the header with their logo and Edit my website.
+    // the shell paints the menu's white column all the way down, so a long page never shows it ending
+    "html.pp-rail .sw-shell{--rl-w:264px;display:grid;grid-template-columns:var(--rl-w) minmax(0,1fr);align-items:start;flex:1 0 auto;background:linear-gradient(90deg,var(--card) calc(var(--rl-w) - 1px),var(--line) calc(var(--rl-w) - 1px) var(--rl-w),transparent var(--rl-w))}",
+    "html.pp-rail .sw-shell > main.wrap{max-width:1240px;width:100%;padding:0 40px}",
+    "html.pp-rail .head-acts .talk{display:none}",   // Let's talk sits at the foot of the menu instead
+    ".sw-rail{position:sticky;top:var(--pp-head,46px);z-index:4;display:flex;flex-direction:column;gap:2px;height:calc(100vh - var(--pp-head,46px));height:calc(100dvh - var(--pp-head,46px));overflow-y:auto;padding:20px 16px 16px;background:var(--card);border-right:1px solid var(--line)}",
+    ".sw-rail[hidden]{display:none}",
+    ".rl-who{display:flex;align-items:center;gap:11px;margin:0 0 14px;padding:0 4px}",
+    ".rl-tile{flex:none;display:grid;place-items:center;height:42px;min-width:42px;padding:5px 7px;background:#fff;border:1px solid var(--line);border-radius:10px}",
+    ".rl-tile img{display:block;height:28px;width:auto;max-width:96px;object-fit:contain}",
+    ".rl-who b{font-size:15px;font-weight:600;line-height:1.25;color:var(--ink);overflow-wrap:anywhere}",
+    ".rl-edit{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;margin:0 0 18px;padding:0 14px;border-radius:10px;background:var(--accent);border:1px solid var(--accent);color:#fff;font:600 15px/1 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer}",
+    ".rl-edit:hover{background:#a94816}",
+    ".rl-lab{margin:0 10px 6px;font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}",
+    ".rl-l{display:flex;align-items:center;gap:12px;width:100%;min-height:42px;padding:0 10px;border:0;border-radius:10px;background:none;color:var(--muted);font:450 15.5px/1.2 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;text-align:left;text-decoration:none;cursor:pointer}",
+    ".rl-l:hover{background:var(--paper);color:var(--ink)}",
+    ".rl-l[aria-current]{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}",
+    ".rl-l .pp-n{margin-left:auto}",
+    ".rl-fill{flex:1 0 16px}",
+    ".rl-foot{padding-top:10px;border-top:1px solid var(--line)}",
+    ".sw-rail .ic{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}",
+    ".sw-rail a:focus-visible,.sw-rail button:focus-visible{outline:3px solid var(--accent-hi);outline-offset:2px}",
+    "@media (min-width:1800px){html.pp-rail .sw-shell{--rl-w:288px}html.pp-rail .sw-shell > main.wrap{max-width:1320px}.rl-l{font-size:16.5px;min-height:46px}.rl-who b{font-size:16px}}",
+    "@media (min-width:2400px){html.pp-rail .sw-shell{--rl-w:320px}html.pp-rail .sw-shell > main.wrap{max-width:1480px}.rl-l{font-size:17.5px;min-height:50px}.rl-edit{min-height:48px;font-size:16.5px}.rl-who b{font-size:17px}.rl-lab{font-size:13px}}",
+    "@media (max-width:860px){html.pp-rail .sw-shell{display:block;background:none}html.pp-rail .sw-shell > main.wrap{padding:0 20px}html.pp-rail .head-acts .talk{display:inline-flex}",
+    "  .sw-rail{position:sticky;height:auto;flex-direction:row;align-items:center;gap:12px;padding:8px 20px;border-right:0;border-bottom:1px solid var(--line);overflow:visible}",
+    "  .rl-who{margin:0;padding:0}.rl-who b,.rl-lab,.sw-rail > .rl-l,.rl-fill,.rl-foot{display:none}.rl-edit{margin:0 0 0 auto;min-height:40px}.rl-tile{height:38px;min-width:38px}.rl-tile img{height:26px}}",
+    "@media (max-width:560px){html.pp-rail .sw-shell > main.wrap{padding:0 16px}.sw-rail{padding:8px 16px}}",
+    // Home's two columns ([data-home-side] beside the rest)
+    ".hm{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 28px;align-items:start}",
+    ".hm-side{position:sticky;top:calc(var(--pp-head,46px) + 20px)}",
+    "@media (min-width:1800px){.hm{grid-template-columns:minmax(0,1fr) 340px}}",
+    "@media (max-width:1100px){.hm{grid-template-columns:minmax(0,1fr)}.hm-side{position:static}}",
+    // the shop's filter chips on a phone: one row to swipe, not a block of four rows
+    "@container swm (max-width:640px){.sp .swm-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}.sp .swm-chips::-webkit-scrollbar{display:none}.sp .swm-chip{flex:none}}",
     "html.pp-on{scroll-padding-top:124px}",   // room for the header when the browser scrolls to something
     "[data-page][hidden]{display:none}",
     "[data-page] h1:focus{outline:none}",     // a new page's heading takes the focus so a screen reader says it; no ring
@@ -2095,7 +2136,8 @@
   // page is open (/portal/#shop), so Back, Forward, Reload and a saved link all work; an address naming something
   // inside a page (#hours) opens that page there. The Shop and Messages pages are left out for a client with no
   // shop, or with the website's form off. After the links the header asks "Need changes?" beside "Edit my website"
-  // (the page's own [data-edit-mode] card, again).
+  // (the page's own [data-edit-mode] card, again). A nav marked data-rail is a side menu instead: their logo and
+  // name, Edit my website (data-edit-href, or the page's [data-edit-mode] card), the links, and Let's talk at its foot.
   //   On a page:  data-page-short="Info"   its name in the phone's bar, when the full one is too long
   //               data-page-about="Items, prices and photos"   its line in Home's list
   //               data-page-wide   a wider page, for the shop's table
@@ -2198,13 +2240,14 @@
     if (!pageAll.length) return;
     var want = (pageAt(location.hash) || { page: pageAll[0] }).page;
     if (want !== pageOn) { showPage(want); return; }   // the part the address was waiting for has arrived (or theirs is gone)
-    var has = pageAll.filter(pageHas), edit = document.querySelector("[data-edit-mode]:not(.nav-edit)");
+    var has = pageAll.filter(pageHas), edit = document.querySelector("[data-edit-mode]:not(.nav-edit):not(.rl-edit)");
     var sig = has.map(function (page) { var n = pageCount(page); return page.id + (page === pageOn ? "*" : "") + (n ? n.className + n.textContent : ""); }).join("|");
     if (sig !== navSig) {
       navSig = sig;
       lsSet("pages", has.map(pageKind).join(","));
       var nav = document.querySelector("[data-portal-nav]");
-      if (nav) {
+      if (nav && nav.hasAttribute("data-rail")) drawRail(nav, has, edit);
+      else if (nav) {
         var row = h("div", { class: "nav-in" }, has.map(function (page) { return pageLink(page, "pp-l", pageName(page)); }));
         row.appendChild(h("span", { class: "nav-fill" }));
         if (edit) row.append(h("span", { class: "nav-ask", text: "Need changes?" }),
@@ -2216,11 +2259,30 @@
     pageWait();
     drawHome();
   }
+  // The side menu: whose portal it is, Edit my website, a link to each page with its count, and Let's talk at its foot
+  // (a phone shows only their logo and Edit my website here; the pages are its bottom bar, Let's talk in the header).
+  function drawRail(nav, has, edit) {
+    var href = nav.getAttribute("data-edit-href") || (edit ? edit.getAttribute("data-edit-mode") || edit.getAttribute("href") : "") || "/";
+    var kids = [h("div", { class: "rl-who", title: NAME ? "The Client Portal for " + NAME : "Your Client Portal" }, [LOGO ? h("span", { class: "rl-tile" }, [h("img", { src: LOGO, alt: "" })]) : null, NAME ? h("b", { text: NAME }) : null]),
+      h("a", { class: "rl-edit", href: href, "data-edit-mode": href, title: "Opens your website. Tap the part you mean and say what you'd like changed. " + TO + " makes the change." }, [icon("pencil"), h("span", { text: "Edit my website" })]),
+      h("p", { class: "rl-lab", text: "Your website" })];
+    has.forEach(function (page) { kids.push(pageLink(page, "rl-l", pageName(page), true)); });
+    kids.push(h("span", { class: "rl-fill" }));
+    if (bookingUrl()) kids.push(h("div", { class: "rl-foot" }, [h("button", { class: "rl-l", type: "button", "data-talk": "", title: "Pick a time to talk with " + TO + " about your website" }, [icon("calendar"), h("span", { text: "Let's talk" })])]));
+    nav.replaceChildren.apply(nav, kids);
+    nav.hidden = false;
+    document.documentElement.classList.add("pp-rail");
+    fitNav();
+  }
   // The white row lets go of what it can do without when it runs short of room: "Need changes?" first, then their
-  // name beside their logo (their page hides the name while the links are .snug).
+  // name beside their logo (their page hides the name while the links are .snug). The side menu sits under the
+  // header, so it is told how tall the header is.
   function fitNav() {
     var nav = document.querySelector("[data-portal-nav]");
     if (!nav || nav.hidden) return;
+    var head = document.querySelector(".sw-head");
+    if (head) document.documentElement.style.setProperty("--pp-head", head.offsetHeight + "px");
+    if (nav.hasAttribute("data-rail")) return;
     nav.classList.remove("no-ask", "snug");
     if (nav.scrollWidth > nav.clientWidth) nav.classList.add("no-ask");
     if (nav.scrollWidth > nav.clientWidth) nav.classList.add("snug");
@@ -2281,6 +2343,10 @@
     // until the service has said what's new, an empty list doesn't claim that nothing is; nor when it couldn't be reached
     var due = function (kind, part) { return !!asked[kind] || !document.querySelector(part); }, known = due("requests", "[data-requests-list]") && due("messages", "[data-form-portal]");
     var down = asked.requests < 0 || asked.messages < 0;
+    var say = document.querySelector("[data-home-say]"), day = document.querySelector("[data-home-date]");
+    if (day) day.textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+    if (say) say.textContent = down ? "Some of this didn't load. Check your internet, then reload this page." : !known ? "Checking what's new…"
+      : rows.length ? (rows.length === 1 ? "1 thing needs you." : rows.length + " things need you.") + " Everything else is up to date." : "Everything is up to date.";
     var sig = [known, down].concat(rows.map(function (r) { return r.b + r.t; }), others.map(function (page) { return page.id + pageStands(page); })).join("|");
     if (sig === homeSig) return;
     homeSig = sig;
