@@ -74,7 +74,9 @@
  *   <nav data-portal-nav data-rail data-edit-href="/">  the pages as a side menu (their logo and name, Edit my
  *                                                  website, each page with its count, Let's talk at its foot); a
  *                                                  phone keeps the bar along the bottom. Without data-rail the
- *                                                  links run along the header as before.
+ *                                                  links run along the header as before. The client can drag
+ *                                                  the menu into their own order (or Alt+Up/Down on a focused
+ *                                                  item); it is kept on their device, "Usual order" undoes it.
  *   On Home: [data-home-date] today's date, [data-home-say] "2 things need you. Everything else is up to date."
  *   Home's two lists are filled in here: <ul data-needs> with <span data-needs-n hidden> (what needs them: a
  *   question from Stray Wolf, new messages, notes not sent yet) and <ul data-glance> (each other page with where
@@ -693,6 +695,10 @@
     ".rl-l:hover{background:var(--paper);color:var(--ink)}",
     ".rl-l[aria-current]{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}",
     ".rl-l .pp-n{margin-left:auto}",
+    // dragging a page into the client's own order: the item being moved fades, Usual order undoes it
+    ".rl-l[draggable=true]{cursor:grab}.rl-l.rl-moving{opacity:.45}.sw-rail.rl-drag .rl-l{cursor:grabbing}",
+    ".rl-reset{align-self:flex-start;margin:6px 0 0 10px;padding:4px 0;border:0;background:none;color:var(--muted);font:450 13.5px/1.2 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}",
+    ".rl-reset:hover{color:var(--ink)}",
     ".rl-fill{flex:1 0 16px}",
     ".rl-foot{padding-top:10px;border-top:1px solid var(--line)}",
     ".sw-rail .ic{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}",
@@ -701,7 +707,7 @@
     "@media (min-width:2400px){html.pp-rail .sw-shell{--rl-w:320px}html.pp-rail .sw-shell > main.wrap{max-width:1480px}.rl-l{font-size:17.5px;min-height:50px}.rl-edit{min-height:48px;font-size:16.5px}.rl-who b{font-size:17px}.rl-lab{font-size:13px}}",
     "@media (max-width:860px){html.pp-rail .sw-shell{display:block;background:none}html.pp-rail .sw-shell > main.wrap{padding:0 20px}html.pp-rail .head-acts .talk{display:inline-flex}",
     "  .sw-rail{position:sticky;height:auto;flex-direction:row;align-items:center;gap:12px;padding:8px 20px;border-right:0;border-bottom:1px solid var(--line);overflow:visible}",
-    "  .rl-who{margin:0;padding:0}.rl-who b,.rl-lab,.sw-rail > .rl-l,.rl-fill,.rl-foot{display:none}.rl-edit{margin:0 0 0 auto;min-height:40px}.rl-tile{height:38px;min-width:38px}.rl-tile img{height:26px}}",
+    "  .rl-who{margin:0;padding:0}.rl-who b,.rl-lab,.sw-rail > .rl-l,.rl-reset,.rl-fill,.rl-foot{display:none}.rl-edit{margin:0 0 0 auto;min-height:40px}.rl-tile{height:38px;min-width:38px}.rl-tile img{height:26px}}",
     "@media (max-width:560px){html.pp-rail .sw-shell > main.wrap{padding:0 16px}.sw-rail{padding:8px 16px}}",
     // Home's two columns ([data-home-side] beside the rest)
     ".hm{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 28px;align-items:start}",
@@ -2145,6 +2151,23 @@
   //               photos not sent yet), with how many in [data-needs-n]
   //               [data-glance], a list: the other pages, each with where it stands ("5 showing · 1 sold out")
   var PAGE_ICON = { home: "home", messages: "mail", shop: "bag", info: "globe", requests: "list" };
+  // The menu's usual order (Jeremy, Nov 30 2026: Home, Website info, Requests, then the rest). The client can drag it
+  // into their own; that order is kept on this device ("order"), Home always first.
+  var PAGE_ORDER = ["home", "info", "requests", "messages", "shop"];
+  function pageOrder(list) {
+    var mine = (lsGet("order") || "").split(","), rank = function (p) {
+      var k = pageKind(p), i = k === "home" ? -1 : mine.indexOf(k);
+      return i >= 0 || k === "home" ? i : 100 + (PAGE_ORDER.indexOf(k) < 0 ? 99 : PAGE_ORDER.indexOf(k));
+    };
+    if (mine.length < 2) mine = [];
+    var usual = function (p) { var i = PAGE_ORDER.indexOf(pageKind(p)); return i < 0 ? 99 : i; };
+    return list.slice().sort(function (a, b) { return (mine.length ? rank(a) - rank(b) : 0) || usual(a) - usual(b) || pageAll.indexOf(a) - pageAll.indexOf(b); });
+  }
+  function orderIsMine() {
+    var mine = lsGet("order"); if (!mine) return false;
+    var usual = PAGE_ORDER.filter(function (k) { return mine.split(",").indexOf(k) >= 0; }).join(",");
+    return mine !== usual;
+  }
   var pageAll = [], pageOn = null, pageTitle = "", pageTabs = null, navSig = "", homeSig = "";
   var asked = {};   // messages, shop, requests: 1 once the service has answered, -1 when it couldn't be reached
   function pageName(p) { return p.getAttribute("data-page"); }
@@ -2230,7 +2253,8 @@
     return n ? h("span", { class: "pp-n" + (hot ? " hot" : ""), title: n + words }, [h("span", { class: "pp-vh", text: ", " }), String(n), h("span", { class: "pp-vh", text: words })]) : null;
   }
   function pageLink(page, cls, name, withIcon) {
-    var a = h("a", { class: cls, title: "Open " + name, href: "#" + page.id }, [withIcon ? icon(PAGE_ICON[pageKind(page)] || "list") : null, h("span", { text: name }), pageCount(page)]);
+    var about = page === pageAll[0] ? "What needs you, and your website's visitors" : page.getAttribute("data-page-about") || "Open " + name;
+    var a = h("a", { class: cls, title: about, href: "#" + page.id }, [withIcon ? icon(PAGE_ICON[pageKind(page)] || "list") : null, h("span", { text: name }), pageCount(page)]);
     if (page === pageOn) a.setAttribute("aria-current", "page");
     return a;
   }
@@ -2240,8 +2264,8 @@
     if (!pageAll.length) return;
     var want = (pageAt(location.hash) || { page: pageAll[0] }).page;
     if (want !== pageOn) { showPage(want); return; }   // the part the address was waiting for has arrived (or theirs is gone)
-    var has = pageAll.filter(pageHas), edit = document.querySelector("[data-edit-mode]:not(.nav-edit):not(.rl-edit)");
-    var sig = has.map(function (page) { var n = pageCount(page); return page.id + (page === pageOn ? "*" : "") + (n ? n.className + n.textContent : ""); }).join("|");
+    var has = pageOrder(pageAll.filter(pageHas)), edit = document.querySelector("[data-edit-mode]:not(.nav-edit):not(.rl-edit)");
+    var sig = (lsGet("order") || "") + has.map(function (page) { var n = pageCount(page); return page.id + (page === pageOn ? "*" : "") + (n ? n.className + n.textContent : ""); }).join("|");
     if (sig !== navSig) {
       navSig = sig;
       lsSet("pages", has.map(pageKind).join(","));
@@ -2266,13 +2290,65 @@
     var kids = [h("div", { class: "rl-who", title: NAME ? "The Client Portal for " + NAME : "Your Client Portal" }, [LOGO ? h("span", { class: "rl-tile" }, [h("img", { src: LOGO, alt: "" })]) : null, NAME ? h("b", { text: NAME }) : null]),
       h("a", { class: "rl-edit", href: href, "data-edit-mode": href, title: "Opens your website. Tap the part you mean and say what you'd like changed. " + TO + " makes the change." }, [icon("pencil"), h("span", { text: "Edit my website" })]),
       h("p", { class: "rl-lab", text: "Your website" })];
-    has.forEach(function (page) { kids.push(pageLink(page, "rl-l", pageName(page), true)); });
+    has.forEach(function (page) {
+      var a = pageLink(page, "rl-l", pageName(page), true);
+      if (page !== pageAll[0] && has.length > 2) {
+        a.setAttribute("draggable", "true"); a.setAttribute("data-kind", pageKind(page));
+        a.setAttribute("title", a.getAttribute("title") + ". Drag to move it up or down.");
+        a.setAttribute("aria-keyshortcuts", "Alt+ArrowUp Alt+ArrowDown");
+      }
+      kids.push(a);
+    });
+    if (orderIsMine()) kids.push(h("button", { class: "rl-reset", type: "button", title: "Put the menu back in its usual order: Home, Website info, Requests, then the rest",
+      onclick: function () { lsSet("order", null); navSig = ""; drawNav(); var f = nav.querySelector(".rl-l"); if (f) f.focus(); } }, ["Usual order"]));
     kids.push(h("span", { class: "rl-fill" }));
     if (bookingUrl()) kids.push(h("div", { class: "rl-foot" }, [h("button", { class: "rl-l", type: "button", "data-talk": "", title: "Pick a time to talk with " + TO + " about your website" }, [icon("calendar"), h("span", { text: "Let's talk" })])]));
+    if (window.__swTipHide) window.__swTipHide();   // a label on an item about to be redrawn goes with it
     nav.replaceChildren.apply(nav, kids);
     nav.hidden = false;
     document.documentElement.classList.add("pp-rail");
+    if (!nav.__drag) railDrag(nav);
     fitNav();
+  }
+  // Moving a menu item: drag it (a computer's mouse), or Alt+Up/Down while it has the keyboard focus. The new order is
+  // read from the menu itself and kept on this device; the phone's bar follows it.
+  function railDrag(nav) {
+    nav.__drag = 1;
+    var moving = null;
+    var save = function () {
+      var kinds = [].map.call(nav.querySelectorAll(".rl-l[data-kind]"), function (a) { return a.getAttribute("data-kind"); });
+      lsSet("order", kinds.join(",")); navSig = ""; drawNav();
+    };
+    nav.addEventListener("dragstart", function (e) {
+      moving = e.target.closest && e.target.closest(".rl-l[data-kind]"); if (!moving) return;
+      e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", moving.getAttribute("data-kind"));
+      if (window.__swTipHide) window.__swTipHide();
+      nav.classList.add("rl-drag"); moving.classList.add("rl-moving");
+    });
+    nav.addEventListener("dragover", function (e) {
+      if (!moving) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = "move";
+      var over = e.target.closest && e.target.closest(".rl-l[data-kind]");
+      if (!over || over === moving) return;
+      var r = over.getBoundingClientRect();
+      over.parentNode.insertBefore(moving, e.clientY < r.top + r.height / 2 ? over : over.nextSibling);
+    });
+    nav.addEventListener("drop", function (e) { if (moving) e.preventDefault(); });
+    nav.addEventListener("dragend", function () {
+      if (!moving) return;
+      nav.classList.remove("rl-drag"); moving.classList.remove("rl-moving"); moving = null; save();
+    });
+    nav.addEventListener("keydown", function (e) {
+      var a = e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown") && e.target.closest && e.target.closest(".rl-l[data-kind]");
+      if (!a) return;
+      e.preventDefault();
+      var all = [].slice.call(nav.querySelectorAll(".rl-l[data-kind]")), i = all.indexOf(a), to = all[i + (e.key === "ArrowUp" ? -1 : 1)];
+      if (!to) return;
+      var kind = a.getAttribute("data-kind");
+      a.parentNode.insertBefore(a, e.key === "ArrowUp" ? to : to.nextSibling);
+      save();
+      var again = nav.querySelector('.rl-l[data-kind="' + kind + '"]'); if (again) again.focus();
+    });
   }
   // The white row lets go of what it can do without when it runs short of room: "Need changes?" first, then their
   // name beside their logo (their page hides the name while the links are .snug). The side menu sits under the
@@ -3090,6 +3166,7 @@
       return null;
     }
     function hide(soft) { if (!soft) clearTimeout(wait); clearTimeout(gone); if (tip) { tip.remove(); tip = null; } if (at) { at.removeAttribute("aria-describedby"); at = null; } }
+    window.__swTipHide = function () { hide(); };
     function show(n) {
       var s = words(n); hide(); if (!s || !n.isConnected) return;
       at = n; tip = document.createElement("div"); tip.className = "sw-tip"; tip.setAttribute("role", "tooltip"); tip.id = "sw-tip-" + (++seq); tip.textContent = s;
@@ -3097,12 +3174,14 @@
       if (n.getAttribute("aria-label") !== s && n.getRootNode() === document) n.setAttribute("aria-describedby", tip.id);
       var r = n.getBoundingClientRect(), w = tip.offsetWidth, ht = tip.offsetHeight, top = r.bottom + 8;
       if (top + ht > innerHeight - 8) top = r.top - ht - 8;
-      tip.style.top = Math.max(8, top) + "px"; tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px";
+      var left = r.left + r.width / 2 - w / 2;
+      if (n.closest(".sw-rail") && innerWidth > 860) { top = r.top + r.height / 2 - ht / 2; left = r.right + 10; }   // beside a side-menu item
+      tip.style.top = Math.max(8, top) + "px"; tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, left)) + "px";
       tip.onpointerenter = function () { clearTimeout(gone); }; tip.onpointerleave = function () { gone = setTimeout(hide, 120, true); };
       requestAnimationFrame(function () { if (tip) tip.classList.add("on"); });
     }
     var moved = true;   // false from a press until the pointer moves again
-    function over(e) { if (e.pointerType === "touch") return; var n = find(e); if (!n || n === at) { if (n) clearTimeout(gone); return; } clearTimeout(wait); wait = setTimeout(function () { show(n); }, 350); }
+    function over(e) { if (e.pointerType === "touch") return; if (at && !at.isConnected) hide(); var n = find(e); if (!n || n === at) { if (n) clearTimeout(gone); return; } clearTimeout(wait); wait = setTimeout(function () { show(n); }, 350); }
     document.addEventListener("pointerdown", function () { moved = false; clearTimeout(wait); }, true);
     document.addEventListener("pointermove", function (e) { if (!moved) { moved = true; over(e); } }, true);
     document.addEventListener("pointerover", function (e) { if (moved) over(e); });
