@@ -1912,7 +1912,7 @@
     var page = h("div", { class: "pg note photos", role: "dialog", "aria-modal": "true", "aria-label": "Your photos" }, [
       h("div", { class: "dropcover", "aria-hidden": "true" }, [icon("photo"), h("b", { text: "Drop your photos here" })]),
       h("div", { class: "pg-top" }, [
-        h("button", { class: "pg-back", type: "button", title: "Go back", onclick: backFromPhotos }, [icon("back"), h("span", { text: pageOn ? pageName(pageOn) : "Back" })]),
+        h("button", { class: "pg-back", type: "button", title: "Go back", onclick: backFromPhotos }, [icon("back"), h("span", { text: pageOn ? pageLabel(pageOn) : "Back" })]),
         h("h1", { text: "Your photos" }), h("p", { text: "Send " + TO + " new photos, and see the ones on your website." })]),
       h("div", { class: "pg-in" }, [addSec, sentSec, siteSec])
     ]);
@@ -2170,7 +2170,7 @@
   }
   var pageAll = [], pageOn = null, pageTitle = "", pageTabs = null, navSig = "", homeSig = "";
   var asked = {};   // messages, shop, requests: 1 once the service has answered, -1 when it couldn't be reached
-  function pageName(p) { return p.getAttribute("data-page"); }
+  function pageLabel(p) { return p.getAttribute("data-page"); }   // a portal page's name (pageName() is the website page's, for a note)
   // What a page holds decides its icon, its count and its line on Home. The first page is Home.
   function pageKind(p) {
     return p === pageAll[0] ? "home" : p.querySelector("[data-form-portal]") ? "messages" : p.querySelector("[data-shop-portal]") ? "shop"
@@ -2197,7 +2197,7 @@
     var change = page !== pageOn;
     pageOn = page;
     pageAll.forEach(function (x) { x.hidden = x !== page; });
-    document.title = (page === pageAll[0] ? "" : pageName(page) + " · ") + pageTitle;
+    document.title = (page === pageAll[0] ? "" : pageLabel(page) + " · ") + pageTitle;
     document.documentElement.classList.toggle("pp-wide", page.hasAttribute("data-page-wide"));
     drawNav();
     if (!moved || !change) return;
@@ -2225,7 +2225,7 @@
     pageTitle = document.title;
     document.documentElement.classList.add("pp-on");
     pageAll.slice(1).forEach(function (page) {
-      page.insertBefore(h("a", { class: "pp-back", title: "Back to " + pageName(pageAll[0]), href: "#" + pageAll[0].id }, [icon("back"), h("span", { text: pageName(pageAll[0]) })]), page.firstChild);
+      page.insertBefore(h("a", { class: "pp-back", title: "Back to " + pageLabel(pageAll[0]), href: "#" + pageAll[0].id }, [icon("back"), h("span", { text: pageLabel(pageAll[0]) })]), page.firstChild);
     });
     document.body.appendChild(pageTabs = h("nav", { class: "pp-tabs", "aria-label": "Portal pages" }));
     // Any link on their page to one of the pages, or to something on one, goes there without loading anything.
@@ -2272,13 +2272,13 @@
       var nav = document.querySelector("[data-portal-nav]");
       if (nav && nav.hasAttribute("data-rail")) drawRail(nav, has, edit);
       else if (nav) {
-        var row = h("div", { class: "nav-in" }, has.map(function (page) { return pageLink(page, "pp-l", pageName(page)); }));
+        var row = h("div", { class: "nav-in" }, has.map(function (page) { return pageLink(page, "pp-l", pageLabel(page)); }));
         row.appendChild(h("span", { class: "nav-fill" }));
         if (edit) row.append(h("span", { class: "nav-ask", text: "Need changes?" }),
           h("a", { class: "nav-edit", href: edit.getAttribute("href") || "/", "data-edit-mode": edit.getAttribute("data-edit-mode") || "", title: "Open your website to point at what you'd like changed" }, [icon("pencil"), h("span", { text: "Edit my website" })]));
         nav.replaceChildren(row); nav.hidden = false; fitNav();
       }
-      pageTabs.replaceChildren.apply(pageTabs, has.map(function (page) { return pageLink(page, "", page.getAttribute("data-page-short") || pageName(page), true); }));
+      pageTabs.replaceChildren.apply(pageTabs, has.map(function (page) { return pageLink(page, "", page.getAttribute("data-page-short") || pageLabel(page), true); }));
     }
     pageWait();
     drawHome();
@@ -2291,7 +2291,7 @@
       h("a", { class: "rl-edit", href: href, "data-edit-mode": href, title: "Opens your website. Tap the part you mean and say what you'd like changed. " + TO + " makes the change." }, [icon("pencil"), h("span", { text: "Edit my website" })]),
       h("p", { class: "rl-lab", text: "Your website" })];
     has.forEach(function (page) {
-      var a = pageLink(page, "rl-l", pageName(page), true);
+      var a = pageLink(page, "rl-l", pageLabel(page), true);
       if (page !== pageAll[0] && has.length > 2) {
         a.setAttribute("draggable", "true"); a.setAttribute("data-kind", pageKind(page));
         a.setAttribute("title", a.getAttribute("title") + ". Drag to move it up or down.");
@@ -2437,7 +2437,7 @@
     }
     if (glance) glance.replaceChildren.apply(glance, others.map(function (page) {
       var kind = pageKind(page), stands = pageStands(page);
-      return h("li", {}, [h("a", { class: "pp-row", title: "Open " + pageName(page), href: "#" + page.id }, row(PAGE_ICON[kind] || "list", kind === "messages" ? "sage" : "stone", pageName(page), page.getAttribute("data-page-about"),
+      return h("li", {}, [h("a", { class: "pp-row", title: "Open " + pageLabel(page), href: "#" + page.id }, row(PAGE_ICON[kind] || "list", kind === "messages" ? "sage" : "stone", pageLabel(page), page.getAttribute("data-page-about"),
         [stands ? h("span", { class: "pp-v", text: stands }) : null, icon("chev")]))]);
     }));
   }
@@ -2760,7 +2760,7 @@
   }
   function openInfo(box) {
     var names = function (part) { return Object.keys(infoPairs(infoBox(part), "data-note-fields")); };
-    SWInfoEditor.open(box.getAttribute("data-info"), { info: infoNow, mode: "portal", name: NAME, typed: infoTyped(), back: pageOn ? pageName(pageOn) : "",
+    SWInfoEditor.open(box.getAttribute("data-info"), { info: infoNow, mode: "portal", name: NAME, typed: infoTyped(), back: pageOn ? pageLabel(pageOn) : "",
       title: (infoBox("hours") && infoBox("hours").getAttribute("data-area")) || "", socials: names("social"),
       fields: names("contact").map(function (k) { return k.toLowerCase(); }).filter(function (k) { return /^(phone|email|address|area)$/.test(k); }),
       call: function (path, body) { return infoDemo ? infoDemo.call(path, body) : api("/api/my-info" + path, { token: getToken(), body: body }); },
