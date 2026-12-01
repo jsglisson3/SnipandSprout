@@ -78,9 +78,11 @@
  *                                                  the menu into their own order (or Alt+Up/Down on a focused
  *                                                  item); it is kept on their device, "Usual order" undoes it.
  *   On Home: [data-home-date] today's date, [data-home-say] "2 things need you. Everything else is up to date."
- *   Home's two lists are filled in here: <ul data-needs> with <span data-needs-n hidden> (what needs them: a
- *   question from Stray Wolf, new messages, notes not sent yet) and <ul data-glance> (each other page with where
- *   it stands). A page with no [data-page] gets none of this.
+ *   <div class="hm" data-home data-site-shot="brand/site-preview.jpg" data-site-href="/" data-site-name="theirsite.com">
+ *   is Home itself, drawn whole here: a few numbers (Google Analytics, when the site has it), what needs them, then
+ *   a short look at each page of theirs (Your website, Requests, Messages, Shop) with a link to all of it. The
+ *   three data-site-* are the picture of their homepage, where it opens and the address shown on it.
+ *   A page with no [data-page] gets none of this.
  * Your requests (their own page only): <section data-requests hidden> holding <ul data-requests-list>
  *   and <button data-requests-all hidden>. After login it lists what they've asked for and where each
  *   one stands: Received, Working on it, Stray Wolf has a question, Done, Not doing this one. It is the
@@ -92,8 +94,8 @@
  *   (POST /api/my-shop and its calls; SW Core 2.2 or newer). Stray Wolf starts the shop and sets its kind of
  *   checkout. No shop = no Shop page.
  * Business info (their own page only): a box with data-info="hours", "contact" or "social" opens the business info
- *   editor as a page over the portal (kit/info: info.js, info-editor.js and info-editor.css, copied next to this
- *   file). What they save there goes live on their website (POST /api/my-info and its calls; SW Core 2.5 or newer),
+ *   editor as a page over the portal, every part on it as in Stray Wolf's admin, scrolled to the box's part
+ *   (kit/info: info.js, info-editor.js and info-editor.css, copied next to this file). What they save there goes live on their website (POST /api/my-info and its calls; SW Core 2.5 or newer),
  *   and the box's "On your site now" list follows it. On an older service the box stays a note box.
  *   The box says what the website has today, so the editor starts from it:
  *     data-info-typed="09:00-14:00,10:00-15:00,...,closed"   the hours box: the week typed into the website, Sunday first
@@ -252,7 +254,9 @@
     list: ["M8 6h12", "M8 12h12", "M8 18h12", "M4 6h.01", "M4 12h.01", "M4 18h.01"],
     chev: ["M9 5l7 7-7 7"],
     back: ["M15 5l-7 7 7 7"],
-    upload: ["M12 15V4", "M7 9l5-5 5 5", "M5 20h14"]
+    upload: ["M12 15V4", "M7 9l5-5 5 5", "M5 20h14"],
+    out: ["M14 4h6v6", "M20 4l-9 9", "M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"],
+    alert: ["M12 3L2 20h20z", "M12 10v4", "M12 17h.01"]
   };
   // Social sites the portal knows by name: the site's own logo (drawn in a 24 by 24 box), the name it goes by when
   // that isn't the field's own ("Google" = Google business), and an example of the address to paste. A social page
@@ -680,13 +684,13 @@
     // the menu becomes one row under the header with their logo and Edit my website.
     // the shell paints the menu's white column all the way down, so a long page never shows it ending
     "html.pp-rail .sw-shell{--rl-w:264px;display:grid;grid-template-columns:var(--rl-w) minmax(0,1fr);align-items:start;flex:1 0 auto;background:linear-gradient(90deg,var(--card) calc(var(--rl-w) - 1px),var(--line) calc(var(--rl-w) - 1px) var(--rl-w),transparent var(--rl-w))}",
-    "html.pp-rail .sw-shell > main.wrap{max-width:1240px;width:100%;padding:0 40px}",
+    "html.pp-rail .sw-shell > main.wrap{max-width:1240px;width:100%;padding-left:40px;padding-right:40px}",
     "html.pp-rail .head-acts .talk{display:none}",   // Let's talk sits at the foot of the menu instead
     ".sw-rail{position:sticky;top:var(--pp-head,46px);z-index:4;display:flex;flex-direction:column;gap:2px;height:calc(100vh - var(--pp-head,46px));height:calc(100dvh - var(--pp-head,46px));overflow-y:auto;padding:20px 16px 16px;background:var(--card);border-right:1px solid var(--line)}",
     ".sw-rail[hidden]{display:none}",
-    ".rl-who{display:flex;align-items:center;gap:11px;margin:0 0 14px;padding:0 4px}",
-    ".rl-tile{flex:none;display:grid;place-items:center;height:42px;min-width:42px;padding:5px 7px;background:#fff;border:1px solid var(--line);border-radius:10px}",
-    ".rl-tile img{display:block;height:28px;width:auto;max-width:96px;object-fit:contain}",
+    ".rl-who{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:0 2px}",
+    ".rl-tile{flex:none;display:grid;place-items:center;height:60px;min-width:60px;padding:7px 9px;background:#fff;border:1px solid var(--line);border-radius:12px}",
+    ".rl-tile img{display:block;height:44px;width:auto;max-width:112px;object-fit:contain}",
     ".rl-who b{font-size:15px;font-weight:600;line-height:1.25;color:var(--ink);overflow-wrap:anywhere}",
     ".rl-edit{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;margin:0 0 18px;padding:0 14px;border-radius:10px;background:var(--accent);border:1px solid var(--accent);color:#fff;font:600 15px/1 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer}",
     ".rl-edit:hover{background:#a94816}",
@@ -703,17 +707,12 @@
     ".rl-foot{padding-top:10px;border-top:1px solid var(--line)}",
     ".sw-rail .ic{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}",
     ".sw-rail a:focus-visible,.sw-rail button:focus-visible{outline:3px solid var(--accent-hi);outline-offset:2px}",
-    "@media (min-width:1800px){html.pp-rail .sw-shell{--rl-w:288px}html.pp-rail .sw-shell > main.wrap{max-width:1320px}.rl-l{font-size:16.5px;min-height:46px}.rl-who b{font-size:16px}}",
-    "@media (min-width:2400px){html.pp-rail .sw-shell{--rl-w:320px}html.pp-rail .sw-shell > main.wrap{max-width:1480px}.rl-l{font-size:17.5px;min-height:50px}.rl-edit{min-height:48px;font-size:16.5px}.rl-who b{font-size:17px}.rl-lab{font-size:13px}}",
-    "@media (max-width:860px){html.pp-rail .sw-shell{display:block;background:none}html.pp-rail .sw-shell > main.wrap{padding:0 20px}html.pp-rail .head-acts .talk{display:inline-flex}",
+    "@media (min-width:1800px){html.pp-rail .sw-shell{--rl-w:288px}html.pp-rail .sw-shell > main.wrap{max-width:1320px}.rl-l{font-size:16.5px;min-height:46px}.rl-who b{font-size:16px}.rl-tile{height:66px;min-width:66px}.rl-tile img{height:48px;max-width:124px}}",
+    "@media (min-width:2400px){html.pp-rail .sw-shell{--rl-w:320px}html.pp-rail .sw-shell > main.wrap{max-width:1480px}.rl-l{font-size:17.5px;min-height:50px}.rl-edit{min-height:48px;font-size:16.5px}.rl-who b{font-size:17px}.rl-lab{font-size:13px}.rl-tile{height:74px;min-width:74px}.rl-tile img{height:54px;max-width:140px}}",
+    "@media (max-width:860px){html.pp-rail .sw-shell{display:block;background:none}html.pp-rail .sw-shell > main.wrap{padding-left:20px;padding-right:20px}html.pp-rail .head-acts .talk{display:inline-flex}",
     "  .sw-rail{position:sticky;height:auto;flex-direction:row;align-items:center;gap:12px;padding:8px 20px;border-right:0;border-bottom:1px solid var(--line);overflow:visible}",
-    "  .rl-who{margin:0;padding:0}.rl-who b,.rl-lab,.sw-rail > .rl-l,.rl-reset,.rl-fill,.rl-foot{display:none}.rl-edit{margin:0 0 0 auto;min-height:40px}.rl-tile{height:38px;min-width:38px}.rl-tile img{height:26px}}",
-    "@media (max-width:560px){html.pp-rail .sw-shell > main.wrap{padding:0 16px}.sw-rail{padding:8px 16px}}",
-    // Home's two columns ([data-home-side] beside the rest)
-    ".hm{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 28px;align-items:start}",
-    ".hm-side{position:sticky;top:calc(var(--pp-head,46px) + 20px)}",
-    "@media (min-width:1800px){.hm{grid-template-columns:minmax(0,1fr) 340px}}",
-    "@media (max-width:1100px){.hm{grid-template-columns:minmax(0,1fr)}.hm-side{position:static}}",
+    "  .rl-who{margin:0;padding:0}.rl-who b,.rl-lab,.sw-rail > .rl-l,.rl-reset,.rl-fill,.rl-foot{display:none}.rl-edit{margin:0 0 0 auto;min-height:40px}.rl-tile{height:46px;min-width:46px;padding:5px 7px;border-radius:10px}.rl-tile img{height:34px}}",
+    "@media (max-width:560px){html.pp-rail .sw-shell > main.wrap{padding-left:16px;padding-right:16px}.sw-rail{padding:8px 16px}}",
     // the shop's filter chips on a phone: one row to swipe, not a block of four rows
     "@container swm (max-width:640px){.sp .swm-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}.sp .swm-chips::-webkit-scrollbar{display:none}.sp .swm-chip{flex:none}}",
     "html.pp-on{scroll-padding-top:124px}",   // room for the header when the browser scrolls to something
@@ -746,15 +745,13 @@
     ".pp-sec{margin:40px 0 0}",
     ".pp-link{padding:6px 0;border:0;background:none;font:inherit;font-size:15px;color:var(--accent-text);text-decoration:underline;text-underline-offset:3px;white-space:nowrap;cursor:pointer}.pp-link[hidden]{display:none}",
     ".pp-wait{margin:0;color:var(--muted);font-size:15.5px}",
-    // Home's lists: what needs them, and each page with where it stands
+    // Home's Needs you list: what is waiting on them, each with its one button
     ".pp-card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}",
     ".pp-rows{list-style:none;margin:0;padding:0}.pp-rows > li + li{border-top:1px solid var(--line)}",
     ".pp-row{display:flex;align-items:center;gap:14px;min-height:68px;padding:14px 18px;color:inherit;text-decoration:none}",
-    "a.pp-row:hover{background:#faf8f5}a.pp-row > .ic{color:#8a8377}",
     ".pp-ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:var(--accent-soft);color:var(--accent-text)}",
     ".pp-ic.sage{background:var(--sage-soft);color:#44563a}.pp-ic.stone{background:var(--stone);color:var(--ink)}",
     ".pp-t{flex:1;min-width:0}.pp-t b{display:block;font-size:16px;font-weight:600}.pp-t span{display:block;color:var(--muted);font-size:15px;overflow-wrap:anywhere}",
-    ".pp-v{color:var(--muted);font-size:15px;white-space:nowrap}",
     ".pp-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 18px;border:1px solid var(--accent);border-radius:10px;background:var(--accent);color:#fff;font:600 15px/1 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;white-space:nowrap;text-decoration:none;cursor:pointer}",
     ".pp-btn:hover{background:#a94816}",
     ".pp-btn.plain{background:var(--card);border-color:#cfc8bd;color:var(--ink);font-weight:500}.pp-btn.plain:hover{background:var(--card);border-color:var(--ink)}",
@@ -771,54 +768,91 @@
     "  .sp{--swm-bottom:calc(65px + env(safe-area-inset-bottom,0px))}}",   // the shop's Save bar stays above the pages' bar
     "@media (max-width:640px){.sw-nav .nav-edit{padding:0 12px 0 10px;font-size:14.5px}}",
     "@media (max-width:560px){.pp-back{margin-top:14px}.pp-h h1{font-size:25px}.pp-h h2{font-size:21px}.pp-sec{margin-top:32px}",
-    "  .pp-row{gap:12px;padding:13px 14px}li.pp-row{flex-wrap:wrap}li.pp-row .pp-t{flex:1 1 calc(100% - 60px)}li.pp-row .pp-btn{margin-left:52px}",
-    "  a.pp-row{display:grid;grid-template-columns:40px minmax(0,1fr) 18px;grid-template-areas:\"ic t ch\" \"ic v ch\";gap:0 12px}",
-    "  a.pp-row .pp-ic{grid-area:ic}a.pp-row .pp-t{grid-area:t}a.pp-row .pp-v{grid-area:v;white-space:normal}a.pp-row > .ic{grid-area:ch}a.pp-row:has(.pp-v) .pp-t span{display:none}}",
-    "@media (min-width:1800px){html.pp-wide main.wrap{max-width:1320px}.sw-nav .pp-l{font-size:16.5px}.pp-h h1{font-size:33px}.pp-h h2{font-size:25px}.pp-h p,.pp-t span,.pp-v{font-size:16px}.pp-t b{font-size:17px}}",
+    "  .pp-row{gap:12px;padding:13px 14px}li.pp-row{flex-wrap:wrap}li.pp-row .pp-t{flex:1 1 calc(100% - 60px)}li.pp-row .pp-btn{margin-left:52px}}",
+    "@media (min-width:1800px){html.pp-wide main.wrap{max-width:1320px}.sw-nav .pp-l{font-size:16.5px}.pp-h h1{font-size:33px}.pp-h h2{font-size:25px}.pp-h p,.pp-t span{font-size:16px}.pp-t b{font-size:17px}}",
     "@media (min-width:2400px){html.pp-wide main.wrap{max-width:1480px}.sw-nav .pp-l{font-size:17.5px}.sw-nav .nav-ask{font-size:16px}.sw-nav .nav-edit{height:44px;font-size:16.5px}.pp-n{font-size:13.5px}",
-    "  .pp-h h1{font-size:37px}.pp-h h2{font-size:28px}.pp-h p,.pp-t span,.pp-v,.pp-back,.pp-link,.pp-wait{font-size:17.5px}.pp-t b{font-size:18.5px}.pp-row{min-height:76px;padding:16px 22px}.pp-btn{min-height:46px;font-size:16.5px}}",
-    // Website visitors, the card on Home: the numbers, the change from the 4 weeks before, each number's four weeks
-    ".wv{background:var(--card);border:1px solid var(--line);border-radius:16px}",
-    ".wv-say{margin:0;padding:18px 22px 14px;font-size:17px;line-height:1.4;color:var(--muted)}",
-    ".wv-say b{color:var(--ink);font-weight:700;white-space:nowrap}.wv-say b.out{color:var(--accent-text)}",
-    ".wv-nums{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}",
-    ".wv-nums > li{display:grid;grid-template-rows:1fr auto;min-width:0;padding:16px 22px 18px}.wv-nums > li + li{border-left:1px solid var(--line)}",
-    ".wv-hd{display:grid;align-content:start;justify-items:start}",
-    ".wv-n{font:700 30px/1 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}",
-    ".wv-l{margin-top:7px;font-size:14px;font-weight:650;line-height:1.25;color:var(--ink)}",
-    ".wv-s{margin-top:1px;font-size:13px;line-height:1.35;color:var(--soft)}",
-    // the change tag: green and an arrow up for more, red and an arrow down for fewer (the arrow is drawn, not typed)
-    ".wv-tag{display:inline-flex;align-items:baseline;gap:5px;margin-top:8px;border-radius:7px;font-size:13px;font-weight:600;line-height:1.35;color:var(--muted)}",
-    ".wv-tag.up{padding:2px 8px;color:#276a40;background:#e8f1e3}.wv-tag.down{padding:2px 8px;color:#a8321c;background:#fbebe5}",
-    ".wv-tag.up::before,.wv-tag.down::before{content:\"\";flex:none;border-style:solid;transform:translateY(-1px)}",
-    ".wv-tag.up::before{border-width:0 4px 6px;border-color:transparent transparent currentColor}.wv-tag.down::before{border-width:6px 4px 0;border-color:currentColor transparent transparent}",
-    // a column per week with its number on top; the quiet gray is 3:1 on white, and a column shows its dates on hover
-    ".wv-cols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;margin-top:6px}",
-    ".wv-col{position:relative;display:grid;justify-items:center;gap:6px;min-width:0}",
-    ".wv-col-in{width:100%;height:86px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;border-bottom:1px solid var(--line)}",
-    ".wv-bar{flex:none;width:min(24px,62%);border-radius:4px 4px 0 0;background:#99938a}",
-    ".wv-col-v{font-size:13px;line-height:14px;color:var(--muted);font-variant-numeric:tabular-nums}.wv-col-k{font-size:12.5px;line-height:1.2;color:var(--muted);white-space:nowrap}",
-    ".wv-col.hot .wv-bar{background:var(--accent)}.wv-col.hot .wv-col-v{color:var(--ink);font-weight:600}.wv-col.hot .wv-col-k{color:var(--ink)}",
-    ".wv-col:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:3;padding:6px 10px;border-radius:8px;background:var(--ink);color:#fff;font-size:12.5px;line-height:1.3;white-space:nowrap}",
-    ".wv-col:first-child:hover::after{left:0;transform:none}.wv-col:last-child:hover::after{left:auto;right:0;transform:none}",
-    ".wv-key{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;padding:0 22px 14px;font-size:12.5px;line-height:1.4;color:var(--muted)}",
-    ".wv-key span{display:inline-flex;align-items:center;gap:6px}.wv-key i{width:10px;height:10px;border-radius:3px 3px 0 0;background:#99938a}.wv-key .hot i{background:var(--accent)}",
-    // worth knowing: one plain sentence with a small picture beside it
-    ".wv-know{list-style:none;margin:0;padding:14px 22px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px}",
-    ".wv-know li{display:flex;align-items:center;gap:10px;min-width:0;font-size:14px;line-height:1.4;color:var(--muted)}.wv-know b{color:var(--ink);font-weight:650}",
-    ".wv-ic{flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:var(--stone);color:var(--ink)}",
-    ".wv-ic .ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}",
-    ".wv-f{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 22px;padding:9px 0 11px;border-top:1px dashed var(--line);font-size:12.5px;line-height:1.4;color:var(--soft)}",
-    ".wv-f .ga{display:inline-flex;align-items:center;gap:7px}.wv-f svg{flex:none;width:13px;height:13px}",
-    ".wv-f .sample{flex:none;font:400 12.5px/1 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;color:var(--accent-text);border:1px solid var(--accent-soft);border-radius:999px;padding:4px 9px}",
-    // a phone: one number per row, the number on the left, its weeks on the right and its change tag under both
-    "@media (max-width:760px){.wv-say{padding:16px 16px 14px}.wv-nums{grid-template-columns:minmax(0,1fr)}.wv-nums > li{padding:14px 16px}.wv-nums > li + li{border-left:0;border-top:1px solid var(--line)}",
-    "  .wv-nums.cols > li{grid-template-columns:minmax(0,.6fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;column-gap:16px}.wv-nums.cols .wv-hd{display:contents}",
-    "  .wv-nums.cols .wv-n{grid-area:1/1}.wv-nums.cols .wv-l{grid-area:2/1}.wv-nums.cols .wv-tag{grid-area:3/1/auto/-1;justify-self:start}.wv-nums.cols .wv-cols{grid-area:1/2/span 2;align-self:end;margin-top:0}",
-    "  .wv-s{display:none}.wv-col-in{height:74px}.wv-key{padding:0 16px 12px}.wv-know{grid-template-columns:minmax(0,1fr);padding:12px 16px}.wv-f{margin:0 16px}}",
-    // a wide screen: the words grow with the rest of the page (a column's number keeps its 14px line, which its height counts on)
-    "@media (min-width:1800px){.wv-say{font-size:19px}.wv-n{font-size:34px}.wv-l,.wv-know li{font-size:15.5px}.wv-s,.wv-tag,.wv-col-v{font-size:14.5px}.wv-col-k,.wv-key,.wv-f,.wv-f .sample{font-size:13.5px}.wv-col-in{height:100px}}",
-    "@media (min-width:2400px){.wv-say{font-size:20.5px}.wv-n{font-size:38px}.wv-l,.wv-know li{font-size:17px}.wv-s,.wv-tag{font-size:16px}.wv-col-v{font-size:15.5px}.wv-col-k,.wv-key,.wv-f,.wv-f .sample{font-size:14.5px}.wv-col-in{height:112px}}",
+    "  .pp-h h1{font-size:37px}.pp-h h2{font-size:28px}.pp-h p,.pp-t span,.pp-back,.pp-link,.pp-wait{font-size:17.5px}.pp-t b{font-size:18.5px}.pp-row{min-height:76px;padding:16px 22px}.pp-btn{min-height:46px;font-size:16.5px}}",
+    // Home ([data-home]): a few numbers, what needs them, then a short look at each page of theirs
+    ".hm > * + *{margin-top:36px}.hm > :first-child{margin-top:24px}",
+    // the numbers: one tile each, side by side in one card; a tile that opens a page is a link
+    ".hn{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}",
+    ".hn-ts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}",
+    ".hn-t{display:grid;grid-template-rows:auto auto 1fr;gap:10px;min-width:0;padding:18px 22px 16px;color:inherit;text-decoration:none}.hn-t + .hn-t{border-left:1px solid var(--line)}",
+    "a.hn-t:hover{background:#faf8f5}a.hn-t:focus-visible{outline:3px solid var(--accent-hi);outline-offset:-3px}",
+    ".hn-k{display:flex;align-items:center;gap:8px;font-size:14.5px;line-height:1.2;color:var(--muted)}",
+    ".hn-k .ic{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}",
+    ".hn-v{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:32px}",
+    ".hn-v b{font:700 30px/1 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}.hn-v b.wait{color:#b5aea3}",
+    // beside a number: the change from the weeks before (a small arrow, green or red), or what is new
+    ".hn-tag{display:inline-flex;align-items:baseline;gap:5px;padding:2px 8px;border-radius:7px;font-size:13px;font-weight:600;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums}",
+    ".hn-tag.up{color:#276a40;background:#e8f1e3}.hn-tag.down{color:#a8321c;background:#fbebe5}.hn-tag.new{color:var(--accent-text);background:var(--accent-soft)}",
+    ".hn-tag.up::before,.hn-tag.down::before{content:\"\";flex:none;border-style:solid;transform:translateY(-1px)}",
+    ".hn-tag.up::before{border-width:0 4px 6px;border-color:transparent transparent currentColor}.hn-tag.down::before{border-width:6px 4px 0;border-color:currentColor transparent transparent}",
+    // under a number: its last four weeks as small columns (the last 7 days in orange), or one line of words
+    ".hn-bars{display:flex;align-items:flex-end;gap:3px;height:28px;align-self:end}",
+    ".hn-b{flex:0 1 18px;display:flex;align-items:flex-end;height:100%}.hn-b i{display:block;width:100%;min-height:3px;border-radius:3px 3px 0 0;background:#99938a}.hn-b.hot i{background:var(--accent)}",
+    ".hn-s{align-self:end;font-size:13.5px;line-height:1.35;color:var(--muted)}",
+    ".hn-f{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 16px;margin:0;padding:9px 22px 10px;border-top:1px solid var(--line);background:#fcfbf9;font-size:12.5px;line-height:1.4;color:var(--soft)}",
+    ".hn-f .ga{display:inline-flex;align-items:center;gap:7px}.hn-f svg{flex:none;width:13px;height:13px}",
+    ".hn-f .sample{flex:none;font:400 12.5px/1 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;color:var(--accent-text);border:1px solid var(--accent-soft);border-radius:999px;padding:4px 9px}",
+    // a part of Home: its heading with a link to all of it, then one card. Cards sit two across; .wide takes the row.
+    ".hg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 24px}",
+    ".hc{display:flex;flex-direction:column;min-width:0}.hc.wide{grid-column:1/-1}",
+    ".hc-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 12px}",
+    ".hc-h h2{display:flex;align-items:center;gap:10px;margin:0;font:700 21px/1.2 var(--slab);letter-spacing:-.005em}",
+    ".hc-go{display:inline-flex;align-items:center;gap:3px;min-height:24px;border-radius:6px;font-size:14.5px;font-weight:600;line-height:1.2;color:var(--accent-text);text-decoration:none;white-space:nowrap}",
+    ".hc-go:hover span{text-decoration:underline;text-underline-offset:3px}",
+    ".hc-go .ic,.hw-visit .ic{flex:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}",
+    ".hc-card{flex:1;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}",
+    ".hc a:focus-visible{outline:3px solid var(--accent-hi);outline-offset:2px}.hc a.hl-row:focus-visible{outline-offset:-3px}",
+    // a short list inside a card (the newest requests, the newest messages): each row opens its page
+    ".hl{list-style:none;margin:0;padding:0}.hl > li + li{border-top:1px solid var(--line)}",
+    ".hl-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 14px;min-height:66px;padding:12px 18px;color:inherit;text-decoration:none}",
+    "a.hl-row:hover{background:#faf8f5}",
+    ".hl-row b{font-size:15.5px;font-weight:600;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".hl-m{grid-column:1;font-size:13.5px;line-height:1.4;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    ".hl-end{grid-column:2;grid-row:1/span 2;font-size:13.5px;color:var(--muted);white-space:nowrap}",
+    ".hl-dot{display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--accent);vertical-align:1px}",
+    ".hl-none{margin:0;padding:18px;color:var(--muted);font-size:15px;line-height:1.5}",
+    // Your website: its picture (opens it), then what it says today, hours beside contact
+    ".hw{display:flex;gap:18px 32px;padding:18px}",
+    ".hw-site{flex:none;width:230px}.hw-col{flex:1 1 0;min-width:0}.hw-col.contact{flex-grow:1.5}",
+    ".hw-shot{display:block;border-radius:10px;overflow:hidden;background:var(--stone);box-shadow:0 0 0 1px var(--line),0 10px 24px -16px rgba(36,34,31,.4);text-decoration:none}",
+    ".hw-bar{display:flex;align-items:center;gap:5px;height:26px;padding:0 9px;background:#f1ede7;border-bottom:1px solid var(--line)}",
+    ".hw-bar i{flex:none;width:7px;height:7px;border-radius:50%;background:#d8d1c6}",
+    ".hw-bar span{flex:1;height:17px;margin-left:8px;padding:0 8px;border-radius:9px;background:#fff;font:500 12px/17px var(--mono);letter-spacing:.02em;color:#6f685e;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}",
+    ".hw-shot img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:top}",
+    ".hw-visit{display:inline-flex;align-items:center;gap:6px;min-height:24px;margin-top:8px;border-radius:6px;font-size:14.5px;font-weight:600;line-height:1.2;color:var(--accent-text);text-decoration:none}",
+    ".hw-visit:hover span{text-decoration:underline;text-underline-offset:3px}",
+    ".hw-k{margin:2px 0 10px;font:500 12px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}",
+    ".hw-open{display:flex;align-items:baseline;gap:12px;margin:0 0 12px;font-size:15px;line-height:1.45;color:var(--muted)}",
+    ".hw-open b{margin-right:8px;font:700 19px/1.2 var(--slab);color:var(--ink)}.hw-open span span{display:inline-block}",   // "opens tomorrow at 9 AM" wraps as one piece
+    ".hw-open i{flex:none;width:10px;height:10px;margin-left:4px;border-radius:50%;background:var(--sage);box-shadow:0 0 0 4px var(--sage-soft)}.hw-open.shut i{background:#99938a;box-shadow:0 0 0 4px var(--stone)}",
+    ".hw-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px;margin:0;font-size:15px;line-height:1.4}",
+    ".hw-facts dt{color:var(--soft)}.hw-facts dd{margin:0;color:var(--ink);overflow-wrap:anywhere}.hw-facts .today{font-weight:600}",
+    ".hw-soc{display:flex;flex-wrap:wrap;gap:8px}",
+    ".hw-soc a{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px 0 9px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-size:14.5px;line-height:1.2;text-decoration:none}.hw-soc a:hover{border-color:#bdb5a8}",
+    // Shop: how many items show, are sold out or are hidden; anything stopping an item from showing; the last change
+    ".hs{display:flex;flex-wrap:wrap;gap:10px 40px;padding:18px 18px 16px}.hs div{display:grid;gap:5px}",
+    ".hs b{font:700 26px/1 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}.hs span{font-size:14px;line-height:1.2;color:var(--muted)}",
+    ".hs-warn{display:flex;align-items:flex-start;gap:8px;margin:0 18px 16px;padding:9px 12px;border-radius:10px;background:#fdf6e7;color:#73500f;font-size:14px;line-height:1.4}",
+    ".hs-warn .ic{flex:none;width:16px;height:16px;margin-top:2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}",
+    ".hs-in{flex:1;display:flex;flex-direction:column}",
+    ".hs-foot{margin:auto 0 0;padding:10px 18px 11px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.4;color:var(--soft)}",
+    // running the full width, the shop's card is one strip: the three numbers, what's wrong, the last change
+    "@media (min-width:1101px){.hc.wide .hs-in{flex-direction:row;align-items:center;gap:8px 28px;padding:18px}.hc.wide .hs{flex:none;padding:0}.hc.wide .hs-warn{margin:0}.hc.wide .hs-foot{margin:0 0 0 auto;padding:0;border:0;white-space:nowrap}}",
+    // narrower: the numbers two across, the cards one under the other, Your website's parts stacked
+    "@media (max-width:1100px){.hn-ts{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}.hn-t:nth-child(odd){border-left:0}.hn-t:nth-child(n+3){border-top:1px solid var(--line)}.hn-t:last-child:nth-child(odd){grid-column:1/-1}",
+    "  .hg{grid-template-columns:minmax(0,1fr)}.hw{flex-wrap:wrap}.hw-site{width:220px}.hw-col{flex-basis:200px}}",
+    "@media (max-width:560px){.hm > * + *{margin-top:30px}.hm > :first-child{margin-top:20px}.hg{gap:30px}.hc-h h2{font-size:20px}",
+    "  .hn-t{padding:14px 16px}.hn-v b{font-size:26px}.hn-f{padding:9px 16px 10px}",
+    "  .hl-row{grid-template-columns:minmax(0,1fr);padding:12px 16px}.hl-row b,.hl-m{white-space:normal}.hl-end{grid-column:1;grid-row:auto;justify-self:start;margin-top:3px}",
+    "  .hw{padding:16px}.hw-site{width:100%}.hw-col{flex-basis:100%}.hs{gap:10px 32px;padding:16px 16px 14px}.hs-warn{margin:0 16px 14px}.hs-foot,.hl-none{padding-left:16px;padding-right:16px}}",
+    "@media (min-width:1800px){.hn-v b{font-size:34px}.hn-k,.hc-go,.hw-visit{font-size:15.5px}.hn-tag,.hn-f,.hn-f .sample,.hw-k{font-size:13.5px}.hn-s,.hl-m,.hl-end,.hs-foot{font-size:14.5px}.hn-bars{height:32px}.hw-soc a{font-size:15.5px}",
+    "  .hc-h h2{font-size:23px}.hl-row b{font-size:16.5px}.hl-row{min-height:72px}.hw-site{width:270px}.hw-facts,.hw-open,.hl-none{font-size:16px}.hw-open b{font-size:20.5px}.hs b{font-size:29px}.hs span,.hs-warn{font-size:15px}}",
+    "@media (min-width:2400px){.hn-v b{font-size:38px}.hn-k,.hc-go,.hw-visit{font-size:17px}.hn-tag,.hn-f,.hn-f .sample,.hw-k{font-size:14.5px}.hn-s,.hl-m,.hl-end,.hs-foot{font-size:15.5px}.hn-bars{height:36px}.hw-soc a{font-size:17px;min-height:40px}.hn-t{padding:22px 26px 20px}",
+    "  .hc-h h2{font-size:26px}.hl-row b{font-size:18px}.hl-row{min-height:80px;padding:14px 22px}.hw{padding:22px;gap:18px 40px}.hw-site{width:310px}.hw-facts,.hw-open,.hl-none{font-size:17.5px}.hw-open b{font-size:22px}",
+    "  .hs b{font-size:32px}.hs span,.hs-warn{font-size:16px}.hl-none{padding:22px}}",
     // a social site's logo before its name ([data-brand])
     "[data-brand]{display:inline-flex;align-items:center;gap:8px}",
     ".sw-logo{flex:none;width:18px;height:18px}.sw-logo svg{display:block;width:100%;height:100%}"
@@ -1022,9 +1056,9 @@
   function render() {
     var n = st.notes.length, left = waiting().length;
     els.frame.className = "frame" + (picking ? " picking" : "");
-    // Their own page keeps the bar away: what still has to be sent is listed under "Needs you" ([data-needs]).
-    // A page without that list gets the bar for it.
-    var quiet = MODE === "hub" && (!left || !!document.querySelector("[data-needs]"));
+    // Their own page keeps the bar away: what still has to be sent is listed under "Needs you" on Home ([data-home]).
+    // A page without Home gets the bar for it.
+    var quiet = MODE === "hub" && (!left || !!document.querySelector("[data-home]"));
     els.dock.className = "dock " + MODE + (picking ? " picking" : "") + (quiet ? " quiet" : "") + (els.bare ? " bare" : "");
     if (els.spacer) els.spacer.style.height = quiet && els.bare ? "0px" : "150px";
     els.btns.textContent = "";
@@ -2041,12 +2075,11 @@
     return c.toDataURL("image/jpeg", .8);
   }
 
-  // The Website visitors card on Home ([data-stats]): a few numbers from Google Analytics, in the same words as the
-  // admin's Analytics page so the client and Stray Wolf read the same thing. SW Core asks Google and sends the
-  // numbers back; with none (or an older service) the card stays hidden. The whole card is drawn here, so every
-  // site shows the same one: a page holds only the heading, the [data-stat="range"] line and an empty box.
+  // Home's visitor numbers, from Google Analytics: SW Core asks Google and sends the last 28 days back, each number
+  // with the 28 days before it and its days one by one. The words are the admin's Analytics page's, so the client
+  // and Stray Wolf read the same thing. With none (no property saved for this site) Home shows no numbers. Whether
+  // any came is remembered on this device ("stats"), so next time their place is held while the answer is on its way.
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  var WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
   function shortDate(d) { return MON[d.getUTCMonth()] + " " + d.getUTCDate(); }
   function gaLogo() {
     var ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg");
@@ -2055,9 +2088,9 @@
       .forEach(function (part) { var e = document.createElementNS(ns, part[0]), k; for (k in part[1]) e.setAttribute(k, part[1][k]); s.appendChild(e); });
     return s;
   }
+  var stats = null, statsDue = false;   // the numbers; whether the service has answered
   function loadStats() {
-    // .stats: a page from before the card was drawn here; what it holds is replaced
-    var sec = document.querySelector("[data-stats]"), box = sec && sec.querySelector(".wv, .stats"); if (!box) return;
+    if (!document.querySelector("[data-home]")) return;
     var got = DEMO ? Promise.resolve({ ok: true, sample: true, days: 28, visitors: 109, visitorsPrev: 91, visitorsChange: 20, calls: 8, callsPrev: 4, callsChange: 100,
                                        leads: 3, leadsPrev: 0, leadsChange: 0, source: "Google", daily: { start: new Date(Date.now() - 28 * 864e5).toISOString().slice(0, 10),
                                          visitors: [3, 3, 3, 3, 5, 2, 3, 3, 4, 4, 3, 5, 2, 4, 4, 4, 4, 4, 6, 2, 4, 5, 5, 5, 4, 7, 3, 5],
@@ -2065,74 +2098,10 @@
                                          leads: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0] } })
                    : api("/api/stats", { token: getToken(), body: { site: SITE } });
     got.then(function (d) {
-      if (!d || !d.ok || d.visitors == null) return;
-      var n = function (v) { return (Number(v) || 0).toLocaleString("en-US"); };
-      // say the period in plain words: 28 days = "4 weeks"
-      var days = d.days || 28, span = days % 7 === 0 ? (days / 7) + " weeks" : days + " days";
-      // no-break spaces keep "the 4 weeks before" together when the line wraps
-      var before = ("the " + span + " before").replace(/ /g, " ");
-      // the days themselves, when the service sends them and they make whole weeks: they draw the columns and name the busiest day
-      var start = d.daily && d.daily.start ? new Date(d.daily.start + "T00:00:00Z") : null;
-      if (start && isNaN(start)) start = null;
-      var daily = start && days % 7 === 0 && Array.isArray(d.daily.visitors) && d.daily.visitors.length === days ? d.daily : null;
-      var dayAt = function (i) { return new Date(start.getTime() + i * 864e5); };
-      // The change from the weeks before, as a small tag: "4 more than the 4 weeks before", "3 fewer than the 4 weeks
-      // before", "Same as the 4 weeks before" or "None in the 4 weeks before". The styles add a small arrow and the
-      // green or red; the words alone say it.
-      var tag = function (now, prev, pct) {
-        var dir = 0, words;
-        if (typeof prev === "number") {
-          dir = prev ? now - prev : 0;
-          words = !prev ? (now ? "None in " : "Same as ") + before : dir ? n(Math.abs(dir)) + (dir > 0 ? " more than " : " fewer than ") + before : "Same as " + before;
-        } else if (typeof pct === "number" && pct !== 0) { dir = pct; words = Math.abs(pct) + "% " + (pct > 0 ? "more than " : "fewer than ") + before; }
-        else return null;
-        return h("span", { class: "wv-tag" + (dir > 0 ? " up" : dir < 0 ? " down" : ""), text: words });
-      };
-      // nothing at all from the weeks before (tracking is new): say it once at the foot, not under every number
-      var fresh = [d.visitorsPrev, d.callsPrev, d.leadsPrev].every(function (x) { return x === 0; });
-      // One number's days as a column per week: its total on top, its first day under it, the last 7 days in orange.
-      // A column shows its dates on hover, and the label says the whole chart in words for a screen reader.
-      var weeks = function (vals, word, label) {
-        var list = [], most = 1, i;
-        for (i = 0; i < days; i += 7) list.push({ from: dayAt(i), to: dayAt(i + 6), v: (vals || []).slice(i, i + 7).reduce(function (a, b) { return a + (Number(b) || 0); }, 0) });
-        list.forEach(function (w) { most = Math.max(most, w.v); });
-        return h("div", { class: "wv-cols", role: "img", "aria-label": label + ", week by week: " + list.map(function (w, k) { return n(w.v) + (k === list.length - 1 ? " in the last 7 days" : " in the week of " + shortDate(w.from)); }).join(", ") + "." },
-          list.map(function (w, k) {
-            return h("div", { class: "wv-col" + (k === list.length - 1 ? " hot" : ""), "data-tip": shortDate(w.from) + " – " + shortDate(w.to) + ": " + plural(w.v, word) }, [
-              h("span", { class: "wv-col-in" }, [h("span", { class: "wv-col-v", text: n(w.v) }), h("span", { class: "wv-bar", style: "height:calc((100% - 19px) * " + (w.v ? Math.max(.05, w.v / most) : 0).toFixed(3) + ")" })]),
-              h("span", { class: "wv-col-k", text: shortDate(w.from) })]);
-          }));
-      };
-      var one = function (k, label, about, word) {
-        var now = Number(d[k]) || 0;
-        return h("li", {}, [h("div", { class: "wv-hd" }, [h("b", { class: "wv-n", text: n(now) }), h("span", { class: "wv-l", text: label }), h("span", { class: "wv-s", text: about }), fresh ? null : tag(now, d[k + "Prev"], d[k + "Change"])]),
-          daily ? weeks(daily[k], word, label) : null]);
-      };
-      // one short line above the numbers: "109 people visited your website. 11 reached out."
-      var v = Number(d.visitors) || 0, out = (Number(d.calls) || 0) + (Number(d.leads) || 0);
-      var say = h("p", { class: "wv-say" }, [h("b", { text: n(v) + (v === 1 ? " person" : " people") }), " visited your website. ", out ? h("b", { class: "out", text: n(out) + " reached out." }) : "Nobody reached out yet."]);
-      // Worth knowing, in plain sentences: the busiest day of the week (two when they tie, none when more do), where
-      // most visits started, and how many visitors reached out. A line is [picture, parts]; [words] stand out.
-      var lines = [];
-      if (daily && v) {
-        var byDay = [0, 0, 0, 0, 0, 0, 0]; daily.visitors.forEach(function (x, i) { byDay[(dayAt(i).getUTCDay() + 6) % 7] += Number(x) || 0; });
-        var top = Math.max.apply(null, byDay), names = WEEKDAYS.filter(function (w, i) { return byDay[i] === top; }).map(function (w) { return w + "s"; });
-        if (names.length < 3) lines.push(["calendar", [[names.join(" and ")], names.length > 1 ? " were your busiest days." : " were your busiest day."]]);
-      }
-      if (d.source) lines.push(["search", d.source === "Typed it in" ? ["Most people ", ["typed your address in"], " or used a bookmark."] : ["Most people found you on ", [d.source], "."]]);
-      if (out && Math.round(v / out) > 1) lines.push(["person", ["About ", ["1 in " + Math.round(v / out)], " visitors reached out."]]);
-      var know = lines.length ? h("ul", { class: "wv-know", "aria-label": "Worth knowing" }, lines.map(function (l) {
-        return h("li", {}, [h("span", { class: "wv-ic" }, [icon(l[0])]), h("span", {}, l[1].map(function (part) { return typeof part === "string" ? part : h("b", { text: part[0] }); }))]);
-      })) : null;
-      var key = daily ? h("p", { class: "wv-key" }, [h("span", {}, [h("i"), "One week, from the date under it"]), h("span", { class: "hot" }, [h("i"), "The last 7 days"])]) : null;
-      var foot = h("p", { class: "wv-f" }, [h("span", { class: "ga" }, [gaLogo(), "From Google Analytics" + (fresh ? " · Nothing earlier to compare yet" : "")]), d.sample ? h("span", { class: "sample", text: "Sample" }) : null]);
-      // the period, with real dates when the service sends the days
-      var range = sec.querySelector('[data-stat="range"]');
-      if (range) range.textContent = "Last " + span + (start ? " · " + shortDate(start) + " – " + shortDate(dayAt(days - 1)) : "");
-      box.className = "wv";
-      box.replaceChildren.apply(box, [say, h("ul", { class: "wv-nums" + (daily ? " cols" : "") }, [one("visitors", "Visitors", "Different people who opened your website", "visitor"),
-        one("calls", "Phone calls", "Tapped your number on the website", "phone call"), one("leads", "Form requests", "Filled in and sent your form", "form request")]), key, know, foot].filter(Boolean));
-      sec.hidden = false;
+      statsDue = true;
+      stats = d && d.ok && d.visitors != null ? d : null;
+      lsSet("stats", stats ? "1" : null);
+      drawHome();
     });
   }
 
@@ -2145,11 +2114,9 @@
   // (the page's own [data-edit-mode] card, again). A nav marked data-rail is a side menu instead: their logo and
   // name, Edit my website (data-edit-href, or the page's [data-edit-mode] card), the links, and Let's talk at its foot.
   //   On a page:  data-page-short="Info"   its name in the phone's bar, when the full one is too long
-  //               data-page-about="Items, prices and photos"   its line in Home's list
+  //               data-page-about="Items, prices and photos"   what its links say on hover
   //               data-page-wide   a wider page, for the shop's table
-  //   On Home:    [data-needs], a list: what is waiting on them (a question from Stray Wolf, new messages, notes and
-  //               photos not sent yet), with how many in [data-needs-n]
-  //               [data-glance], a list: the other pages, each with where it stands ("5 showing · 1 sold out")
+  //   Home itself ([data-home]) is drawn by drawHome, further down.
   var PAGE_ICON = { home: "home", messages: "mail", shop: "bag", info: "globe", requests: "list" };
   // The menu's usual order (Jeremy, Nov 30 2026: Home, Website info, Requests, then the rest). The client can drag it
   // into their own; that order is kept on this device ("order"), Home always first.
@@ -2253,13 +2220,13 @@
     return n ? h("span", { class: "pp-n" + (hot ? " hot" : ""), title: n + words }, [h("span", { class: "pp-vh", text: ", " }), String(n), h("span", { class: "pp-vh", text: words })]) : null;
   }
   function pageLink(page, cls, name, withIcon) {
-    var about = page === pageAll[0] ? "What needs you, and your website's visitors" : page.getAttribute("data-page-about") || "Open " + name;
+    var about = page === pageAll[0] ? "What needs you, and your website at a glance" : page.getAttribute("data-page-about") || "Open " + name;
     var a = h("a", { class: cls, title: about, href: "#" + page.id }, [withIcon ? icon(PAGE_ICON[pageKind(page)] || "list") : null, h("span", { text: name }), pageCount(page)]);
     if (page === pageOn) a.setAttribute("aria-current", "page");
     return a;
   }
   // The header's links and the phone's bar, drawn again whenever a page comes or goes, the page on screen changes,
-  // or a count does. Every part that loads or changes calls this, so Home's lists follow from here too.
+  // or a count does. Every part that loads or changes calls this, so Home follows from here too.
   function drawNav() {
     if (!pageAll.length) return;
     var want = (pageAt(location.hash) || { page: pageAll[0] }).page;
@@ -2370,24 +2337,6 @@
     if (!line) pageOn.appendChild(line = h("p", { class: "pp-wait", role: "status" }));
     line.textContent = asked[pageKind(pageOn)] < 0 ? "This didn't load. Check your internet, then reload this page." : "Loading…";
   }
-  // Where a page stands, in a few words, for Home's list.
-  function pageStands(page) {
-    var kind = pageKind(page), count = function (list, test) { return list.filter(test).length; };
-    if (kind === "messages" && asked.messages > 0) { var fresh = fpNew(), all = fpList().length; return fresh ? fresh + " new" : all ? plural(all, "message") : "No messages yet"; }
-    if (kind === "shop" && spShop) {
-      var sold = count(spShop.items, function (x) { return x.show === "sold"; });
-      return count(spShop.items, function (x) { return x.show === "live"; }) + " showing" + (sold ? " · " + sold + " sold out" : "");
-    }
-    if (kind === "requests" && asked.requests > 0) {
-      var asks = count(reqs, function (r) { return r.status === "question"; }), open = count(reqs, function (r) { return !reqClosed(r); });
-      return asks ? plural(asks, "question") + " for you" : open ? open + " open" : reqs.length ? "Nothing open" : "Nothing sent yet";
-    }
-    if (kind === "info" && infoNow && infoNow.hours && window.SWInfo) {
-      var day = SWInfo.hoursOn(infoNow, SWInfo.now(infoNow.tz).date);
-      return day.closed ? "Closed today" : "Open today, " + SWInfo.span(day);
-    }
-    return "";
-  }
   // What is waiting on them, most pressing first: each question from Stray Wolf, new messages from their website,
   // and anything written or added but not sent yet.
   function needRows() {
@@ -2410,36 +2359,205 @@
     }
     return rows;
   }
-  // Home's two lists: "Needs you", and every other page with where it stands. Drawn again only when something in
-  // them changed, so a button being pressed keeps the focus.
+  // Home ([data-home]), drawn whole here so every client's is the same: a few numbers, what needs them, then a short
+  // look at each page of theirs with a link to all of it. A part they don't have is left out (no shop: no Shop card;
+  // no Google Analytics: no numbers). Every loader ends here when its answer comes; Home is put on the page again
+  // only when something on it changed, so a button being pressed keeps the focus.
+  //   <div class="hm" data-home data-site-shot="brand/site-preview.jpg" data-site-href="/" data-site-name="theirsite.com"></div>
+  //   data-site-shot  a picture of their homepage, for the Your website card (none: no picture)
+  //   data-site-href  where the picture and "Visit your website" go;  data-site-name  the address shown on the picture
+  var HOME_SHOWN = 3;   // rows in each of Home's short lists
   function drawHome() {
-    var needs = document.querySelector("[data-needs]"), glance = document.querySelector("[data-glance]");
-    if (!pageAll.length || (!needs && !glance)) return;
-    var rows = needRows(), others = pageAll.slice(1).filter(pageHas);
-    // until the service has said what's new, an empty list doesn't claim that nothing is; nor when it couldn't be reached
+    var box = document.querySelector("[data-home]");
+    if (!pageAll.length || !box) return;
+    var rows = needRows();
+    // until the service has said what's new, the line under "Welcome back" doesn't claim that nothing is; nor when it couldn't be reached
     var due = function (kind, part) { return !!asked[kind] || !document.querySelector(part); }, known = due("requests", "[data-requests-list]") && due("messages", "[data-form-portal]");
     var down = asked.requests < 0 || asked.messages < 0;
     var say = document.querySelector("[data-home-say]"), day = document.querySelector("[data-home-date]");
     if (day) day.textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
     if (say) say.textContent = down ? "Some of this didn't load. Check your internet, then reload this page." : !known ? "Checking what's new…"
       : rows.length ? (rows.length === 1 ? "1 thing needs you." : rows.length + " things need you.") + " Everything else is up to date." : "Everything is up to date.";
-    var sig = [known, down].concat(rows.map(function (r) { return r.b + r.t; }), others.map(function (page) { return page.id + pageStands(page); })).join("|");
-    if (sig === homeSig) return;
-    homeSig = sig;
-    var row = function (ic, tone, b, t, end) { return [h("span", { class: "pp-ic" + (tone ? " " + tone : "") }, [icon(ic)]), h("span", { class: "pp-t" }, [h("b", { text: b }), t ? h("span", { text: t }) : null])].concat(end); };
-    if (needs) {
-      needs.replaceChildren.apply(needs, rows.length ? rows.map(function (r) {
-        return h("li", { class: "pp-row" }, row(r.ic, r.tone, r.b, r.t, [h("button", { class: "pp-btn" + (r.main ? "" : " plain"), type: "button", title: r.tip, text: r.go, onclick: r.fn })]));
-      }) : [h("li", { class: "pp-row" }, down ? row("help", "stone", "This didn't load.", "Check your internet, then reload this page.", [])
-        : known ? row("check", "sage", "Nothing needs you right now.", "", []) : row("check", "stone", "Checking what's new…", "", []))]);
-      var n = document.querySelector("[data-needs-n]");
-      if (n) { n.hidden = !rows.length; n.replaceChildren(String(rows.length), h("span", { class: "pp-vh", text: rows.length === 1 ? " thing" : " things" })); }
+    var cards = [homeSite(box), homeRequests(), homeMessages(), homeShop()].filter(Boolean);
+    // Your website runs the full width; a card left alone on the last row does too
+    var halves = cards.filter(function (c) { return !c.classList.contains("wide"); });
+    if (halves.length % 2) halves[halves.length - 1].classList.add("wide");
+    var next = h("div", {}, [homeNumbers(), homeNeeds(rows), cards.length ? h("div", { class: "hg" }, cards) : null]);
+    if (next.innerHTML === homeSig) return;
+    homeSig = next.innerHTML;
+    box.replaceChildren.apply(box, [].slice.call(next.childNodes));
+  }
+  // One part of Home: its heading, a link to the page with all of it, and its card.
+  function homeCard(title, go, body, wide) {
+    return h("section", { class: "hc" + (wide ? " wide" : ""), "aria-label": title }, [h("div", { class: "hc-h" }, [h("h2", { text: title }), go]), h("div", { class: "hc-card" }, body)]);
+  }
+  function homeGo(text, page) { return h("a", { class: "hc-go", href: "#" + page.id, title: page.getAttribute("data-page-about") || "Open " + pageLabel(page) }, [h("span", { text: text }), icon("chev")]); }
+  // In a card whose page hasn't answered yet (or couldn't be reached).
+  function homeWait(kind) { return h("p", { class: "hl-none", role: "status", text: asked[kind] < 0 ? "This didn't load. Check your internet, then reload this page." : "Loading…" }); }
+  // The numbers at the top: visitors, phone calls and form messages over the last 4 weeks (Google Analytics), each
+  // with its change from the 4 weeks before and a column per week, then their open requests. Phone calls and Form
+  // messages are left out for a website that has neither. No visitor numbers: no card.
+  function homeNumbers() {
+    var d = stats, held = !statsDue && lsGet("stats") === "1";
+    if (!d && !held) return null;
+    var num = function (v) { return (Number(v) || 0).toLocaleString("en-US"); };
+    // say the period in plain words: 28 days = "4 weeks"
+    var days = (d && d.days) || 28, span = days % 7 === 0 ? (days / 7) + " weeks" : days + " days";
+    // the days themselves, when they make whole weeks: they draw the columns
+    var start = d && d.daily && d.daily.start ? new Date(d.daily.start + "T00:00:00Z") : null;
+    if (start && isNaN(start)) start = null;
+    var daily = start && days % 7 === 0 && Array.isArray(d.daily.visitors) && d.daily.visitors.length === days ? d.daily : null;
+    var dayAt = function (i) { return new Date(start.getTime() + i * 864e5); };
+    // nothing at all from the weeks before (tracking is new): no arrows, and the foot says why
+    var fresh = !!d && [d.visitorsPrev, d.callsPrev, d.leadsPrev].every(function (x) { return x === 0; }), arrows = false;
+    var change = function (now, prev) {
+      if (fresh || typeof prev !== "number" || now === prev) return null;
+      var by = num(Math.abs(now - prev)), more = now > prev;
+      arrows = true;
+      return h("span", { class: "hn-tag " + (more ? "up" : "down"), title: by + (more ? " more than the " : " fewer than the ") + span + " before" }, [by, h("span", { class: "pp-vh", text: more ? " more than before" : " fewer than before" })]);
+    };
+    // One number's days as a small column per week, the last 7 days in orange. A column shows its dates on hover,
+    // and the label says the whole chart in words for a screen reader.
+    var weeks = function (vals, word) {
+      var list = [], most = 1, i;
+      for (i = 0; i < days; i += 7) list.push({ from: dayAt(i), to: dayAt(i + 6), v: (vals || []).slice(i, i + 7).reduce(function (a, b) { return a + (Number(b) || 0); }, 0) });
+      list.forEach(function (w) { most = Math.max(most, w.v); });
+      return h("span", { class: "hn-bars", role: "img", "aria-label": "Week by week: " + list.map(function (w, k) { return num(w.v) + (k === list.length - 1 ? " in the last 7 days" : " in the week of " + shortDate(w.from)); }).join(", ") + "." },
+        list.map(function (w, k) {
+          return h("span", { class: "hn-b" + (k === list.length - 1 ? " hot" : ""), title: shortDate(w.from) + " – " + shortDate(w.to) + ": " + plural(w.v, word) }, [h("i", { style: "height:" + Math.round(w.v / most * 100) + "%" })]);
+        }));
+    };
+    var tile = function (pic, label, about, value, beside, under, page) {
+      return h(page ? "a" : "div", { class: "hn-t", href: page ? "#" + page.id : null, title: about }, [
+        h("span", { class: "hn-k" }, [icon(pic), h("span", { text: label })]),
+        h("span", { class: "hn-v" }, [h("b", { class: value == null ? "wait" : "", text: value == null ? "–" : value }), beside]), under]);
+    };
+    var one = function (k, pic, label, about, word, beside, page) {
+      return tile(pic, label, about, d ? num(d[k]) : null, d ? beside || change(Number(d[k]) || 0, d[k + "Prev"]) : null, daily ? weeks(daily[k], word) : null, page);
+    };
+    var facts = homeFacts(), inbox = pageOfKind("messages"), requests = pageOfKind("requests"), unread = fpNew();
+    if (inbox && !pageHas(inbox)) inbox = null;
+    var tiles = [one("visitors", "person", "Visitors", "Different people who opened your website", "visitor")];
+    if (!d || d.calls || d.callsPrev || facts.contact.some(function (f) { return /phone/i.test(f[0]); }))
+      tiles.push(one("calls", "phone", "Phone calls", "Times someone tapped your phone number on your website", "phone call"));
+    if (!d || d.leads || d.leadsPrev || inbox)
+      tiles.push(one("leads", "mail", "Form messages", inbox ? "Times someone sent the form on your website. Open your messages." : "Times someone sent the form on your website", "form message",
+        unread ? h("span", { class: "hn-tag new", title: plural(unread, "message") + " not replied to yet", text: unread + " new" }) : null, inbox));
+    if (requests) {
+      var open = reqs.filter(function (r) { return !reqClosed(r); }).length, asks = reqs.filter(function (r) { return r.status === "question"; }).length;
+      var t = new Date(), thisMonth = function (at) { var x = new Date(at); return x.getFullYear() === t.getFullYear() && x.getMonth() === t.getMonth(); };
+      var done = reqs.filter(function (r) { return r.status === "done" && r.statusAt && thisMonth(r.statusAt); }).length, working = reqs.filter(function (r) { return r.status === "working"; }).length;
+      tiles.push(tile("list", "Open requests", "What you've asked " + TO + " for that isn't finished yet. Open your requests.", asked.requests > 0 ? num(open) : null,
+        asks ? h("span", { class: "hn-tag new", title: TO + " is waiting on your answer", text: plural(asks, "question") }) : null,
+        asked.requests > 0 ? h("span", { class: "hn-s", text: done ? done + " done this month" : working ? working + " being worked on" : open ? "Received by " + TO : "Nothing open" }) : null, requests));
     }
-    if (glance) glance.replaceChildren.apply(glance, others.map(function (page) {
-      var kind = pageKind(page), stands = pageStands(page);
-      return h("li", {}, [h("a", { class: "pp-row", title: "Open " + pageLabel(page), href: "#" + page.id }, row(PAGE_ICON[kind] || "list", kind === "messages" ? "sage" : "stone", pageLabel(page), page.getAttribute("data-page-about"),
-        [stands ? h("span", { class: "pp-v", text: stands }) : null, icon("chev")]))]);
+    var range = "Last " + span + (start ? " · " + shortDate(start) + " – " + shortDate(dayAt(days - 1)) : "");
+    var foot = h("p", { class: "hn-f" }, [h("span", { class: "ga" }, [gaLogo(), "Google Analytics · " + range + (fresh ? " · Nothing earlier to compare yet" : arrows ? " · Arrows compare with the " + span + " before" : "")]),
+      d && d.sample ? h("span", { class: "sample", text: "Sample" }) : null]);
+    return h("section", { class: "hn", "aria-label": "Your numbers" }, [h("div", { class: "hn-ts" }, tiles), foot]);
+  }
+  // Needs you: a question from Stray Wolf, new messages, anything not sent yet. Nothing waiting: no list (the line
+  // under "Welcome back" says everything is up to date).
+  function homeNeeds(rows) {
+    if (!rows.length) return null;
+    return h("section", { class: "hc", "aria-label": "Needs you" }, [
+      h("div", { class: "hc-h" }, [h("h2", {}, ["Needs you", h("span", { class: "pp-n hot" }, [String(rows.length), h("span", { class: "pp-vh", text: rows.length === 1 ? " thing" : " things" })])])]),
+      h("div", { class: "pp-card" }, [h("ul", { class: "pp-rows" }, rows.map(function (r) {
+        return h("li", { class: "pp-row" }, [h("span", { class: "pp-ic" + (r.tone ? " " + r.tone : "") }, [icon(r.ic)]), h("span", { class: "pp-t" }, [h("b", { text: r.b }), r.t ? h("span", { text: r.t }) : null]),
+          h("button", { class: "pp-btn" + (r.main ? "" : " plain"), type: "button", title: r.tip, text: r.go, onclick: r.fn })]);
+      }))])]);
+  }
+  // What their website says today, read from the Website info page's own "On your site now" lists so the two always
+  // agree: hours and contact as [label, value] rows, and the social pages that have a link.
+  function homeFacts() {
+    var rowsOf = function (part) {
+      return [].map.call(document.querySelectorAll('[data-info="' + part + '"] dl.facts > div'), function (row) {
+        var k = row.querySelector("dt"), v = row.querySelector("dd");
+        return k && v && !v.classList.contains("miss") && k.textContent.trim() !== "Special day" ? [k.textContent.trim(), v.textContent.trim()] : null;
+      }).filter(Boolean);
+    };
+    var social = [].map.call(document.querySelectorAll('[data-info="social"] ul.soc > li'), function (li) {
+      var name = li.querySelector("[data-brand]"), url = li.querySelector(".on .url");
+      return name && url ? { name: name.textContent.trim(), brand: name.getAttribute("data-brand"), url: url.textContent.trim() } : null;
+    }).filter(Boolean);
+    return { hours: rowsOf("hours"), contact: rowsOf("contact"), social: social };
+  }
+  // Your website: its picture (opens it), open or closed right now with the week's hours (today's in bold, for a
+  // client whose website shows hours), how people reach them, and their social pages (each opens).
+  function homeSite(box) {
+    var page = pageOfKind("info"); if (!page) return null;
+    var facts = homeFacts(), shot = box.getAttribute("data-site-shot"), href = box.getAttribute("data-site-href") || "/";
+    // the hours as saved, or as typed into the page until something is; worked out by info.js, as on their website
+    var info = infoNow && window.SWInfo ? { tz: infoNow.tz, special: infoNow.special, hours: infoNow.hours || infoTyped().hours } : null;
+    var now = info && info.hours ? SWInfo.status(info) : null, today = now ? SWInfo.now(info.tz).day : -1;
+    var hours = now ? SWInfo.groups(info.hours).map(function (g) { return [g.label, g.time, g.days.indexOf(today) >= 0]; }) : facts.hours;
+    var list = function (rows) {
+      var kids = [];
+      rows.forEach(function (r) { kids.push(h("dt", { text: r[0] }), h("dd", { class: r[2] ? "today" : "" }, [r[1], r[2] ? h("span", { class: "pp-vh", text: " (today)" }) : null])); });
+      return h("dl", { class: "hw-facts" }, kids);
+    };
+    var col = function (label, kids, cls) { return h("div", { class: "hw-col" + (cls || "") }, [h("p", { class: "hw-k", text: label })].concat(kids)); };
+    var words = now ? (now.open ? ["Open now", now.short.replace(/^Open now\s*/, "")] : now.short.split(" · ")) : [];
+    var parts = [
+      shot ? h("div", { class: "hw-site" }, [
+        h("a", { class: "hw-shot", href: href, target: "_blank", rel: "noopener", title: "Open your website in a new tab" }, [
+          h("span", { class: "hw-bar", "aria-hidden": "true" }, [h("i"), h("i"), h("i"), h("span", { text: box.getAttribute("data-site-name") || "" })]),
+          h("img", { src: shot, alt: "Your website's homepage", width: "960", height: "600" })]),
+        h("a", { class: "hw-visit", href: href, target: "_blank", rel: "noopener", title: "Open your website in a new tab" }, [h("span", { text: "Visit your website" }), icon("out")])]) : null,
+      hours.length ? col((infoBox("hours") && infoBox("hours").getAttribute("data-area")) || "Hours", [
+        now ? h("p", { class: "hw-open" + (now.open ? "" : " shut"), title: "Worked out from your hours, the same way your website does" }, [h("i"), h("span", {}, [h("b", { text: words[0] }), words[1] ? h("span", { text: words[1] }) : null])]) : null,
+        list(hours)]) : null,
+      facts.contact.length ? col("Contact", [list(facts.contact)], " contact") : null,
+      facts.social.length ? col("Social pages", [h("div", { class: "hw-soc" }, facts.social.map(function (s) {
+        return h("a", { href: /^https?:/i.test(s.url) ? s.url : "https://" + s.url, target: "_blank", rel: "noopener", title: "Open your " + s.name + " page in a new tab" }, [brandLogo(brandOf(s.brand), "sw-logo"), h("span", { text: s.name })]);
+      }))]) : null].filter(Boolean);
+    return parts.length ? homeCard("Your website", homeGo(pageLabel(page), page), [h("div", { class: "hw" }, parts)], true) : null;
+  }
+  // Requests: the first few, in the Requests page's own order (a question first), each with where it stands.
+  function homeRequests() {
+    var page = pageOfKind("requests"); if (!page) return null;
+    var all = reqSorted(), body;
+    if (!(asked.requests > 0)) body = homeWait("requests");
+    else if (!all.length) body = h("p", { class: "hl-none", text: "Nothing yet. What you send " + TO + " shows up here, with where it stands." });
+    else body = h("ul", { class: "hl" }, all.slice(0, HOME_SHOWN).map(function (r) {
+      var known = REQ_WORDS[r.status] ? r.status : "new", words = known === "question" ? "Has a question" : REQ_WORDS[known];
+      return h("li", {}, [h("a", { class: "hl-row", href: "#" + page.id, title: r.status === "question" ? "Open your requests to answer " + TO : "Open your requests" }, [
+        h("b", { text: short(r.text, 110) || (r.photos ? plural(r.photos, "photo") : "A note") }),
+        h("span", { class: "hl-m", text: reqWhere(r) + (r.at ? " · Sent " + dayWord(r.at) : "") }),
+        h("span", { class: "hl-end" }, [h("span", { class: "rq-tag " + known, text: words + (r.status === "done" && r.statusAt ? " " + dayWord(r.statusAt) : "") })])])]);
     }));
+    return homeCard("Requests", homeGo(all.length > HOME_SHOWN ? "See all " + all.length : "See all", page), [body]);
+  }
+  // Messages: the newest few from their website's form, a dot on the ones not replied to yet. Form off: no card.
+  function homeMessages() {
+    var page = pageOfKind("messages"); if (!page || !pageHas(page)) return null;
+    var all = fpList(), body;
+    if (!(asked.messages > 0)) body = homeWait("messages");
+    else if (!all.length) body = h("p", { class: "hl-none", text: "No messages yet. When someone fills in the form on your website, it shows up here and in your email." });
+    else body = h("ul", { class: "hl" }, all.slice(0, HOME_SHOWN).map(function (l) {
+      var fresh = l.status !== "replied", details = fpDetails(l), want = fpWant(details);
+      var rest = details.filter(function (f) { return f[1] !== want; }).map(function (f) { return f[1]; }).join(" · ");
+      return h("li", {}, [h("a", { class: "hl-row", href: "#" + page.id, title: "Open your messages" }, [
+        h("b", {}, [fresh ? h("span", { class: "hl-dot" }, [h("span", { class: "pp-vh", text: "New: " })]) : null, fpWho(l)]),
+        h("span", { class: "hl-m", text: short([want, rest].filter(Boolean).join(" · "), 140) }),
+        h("span", { class: "hl-end", text: dayWord(l.at) })])]);
+    }));
+    return homeCard("Messages", homeGo(all.length > HOME_SHOWN ? "See all " + all.length : "See all", page), [body]);
+  }
+  // Shop: how many items are showing, sold out and hidden, anything keeping an item off their website, and the last
+  // change. No shop: no card.
+  function homeShop() {
+    var page = pageOfKind("shop"); if (!page || !pageHas(page)) return null;
+    if (!spShop) return homeCard("Shop", homeGo("Open shop", page), [homeWait("shop")]);
+    var count = function (test) { return spShop.items.filter(test).length; }, bare = count(function (x) { return !x.link; });
+    var fig = function (n, label, about) { return h("div", { title: about }, [h("b", { text: String(n) }), h("span", { text: label })]); };
+    var at = spShop.updated ? new Date(spShop.updated) : null, gap = at ? Math.round((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 864e5) : 0;
+    return homeCard("Shop", homeGo("Open shop", page), [h("div", { class: "hs-in" }, [
+      h("div", { class: "hs" }, [fig(count(function (x) { return x.show === "live"; }), "Showing", "On your website now"),
+        fig(count(function (x) { return x.show === "sold"; }), "Sold out", "On your website, marked sold out"),
+        fig(count(function (x) { return x.show === "hidden"; }), "Hidden", "Not on your website")]),
+      bare ? h("p", { class: "hs-warn" }, [icon("alert"), h("span", { text: bare === 1 ? "1 item has no Buy link, so it can't show yet." : bare + " items have no Buy link, so they can't show yet." })]) : null,
+      at && !isNaN(at) ? h("p", { class: "hs-foot", text: "Last change " + (gap === 0 ? "today" : gap === 1 ? "yesterday" : dayWord(at.getTime())) + (spShop.by === "client" ? " by you" : " by " + TO) }) : null])]);
   }
   // "Answer" on Home: the Requests page, with that question's answer box open and ready to type in.
   function answerRequest(r) {
@@ -2469,11 +2587,15 @@
   function reqClosed(r) { return r.status === "done" || r.status === "declined"; }
   // "Home page", "About page", or the portal box it came from ("Contact info")
   function reqWhere(r) { return /portal/i.test(r.title || "") ? r.on || "Your portal" : !r.title || r.title === "Home" ? "Home page" : /\bpage$/i.test(r.title) ? r.title : r.title + " page"; }
+  // Their requests in the order they are shown: questions first (they are waiting on the client), then open ones,
+  // then finished ones; newest first in each.
+  function reqSorted() {
+    var rank = function (r) { return r.status === "question" ? 0 : reqClosed(r) ? 2 : 1; }, when = function (r) { return String((reqClosed(r) && r.statusAt) || r.at || ""); };
+    return reqs.slice().sort(function (a, b) { return rank(a) - rank(b) || (when(a) < when(b) ? 1 : when(a) > when(b) ? -1 : 0); });
+  }
   function drawRequests() {
     var box = document.querySelector("[data-requests]"), list = box && box.querySelector("[data-requests-list]"); if (!list) return;
-    // questions first (they are waiting on the client), then open ones, then finished ones; newest first in each
-    var rank = function (r) { return r.status === "question" ? 0 : reqClosed(r) ? 2 : 1; }, when = function (r) { return String((reqClosed(r) && r.statusAt) || r.at || ""); };
-    var sorted = reqs.slice().sort(function (a, b) { return rank(a) - rank(b) || (when(a) < when(b) ? 1 : when(a) > when(b) ? -1 : 0); });
+    var sorted = reqSorted();
     var few = Math.max(REQ_SHOWN, sorted.filter(function (r) { return r.status === "question"; }).length);
     var more = document.querySelector("[data-requests-all]");
     if (more) {
@@ -2715,11 +2837,12 @@
   }
 
   // Business info on their page: the boxes marked data-info ("hours", "contact", "social") open the business info
-  // editor (kit/info/editor.js, the same screen as Stray Wolf's admin) as a page over the portal. What is saved there
-  // is what their website shows, within a minute; nothing goes to Stray Wolf as a request. info.js (the hours logic
-  // the website itself uses), info-editor.js and info-editor.css sit next to this file. Until they have loaded, and
-  // on SW Core before 2.5, the boxes stay note boxes.
-  var INFO_FILES = "2";   // bump with every change to info.js, info-editor.js or info-editor.css
+  // editor (kit/info/editor.js, the same screen as Stray Wolf's admin: their Google listing with Fill in from Google
+  // once one is linked, the hours, then contact and social pages) as a page over the portal, at the box's part.
+  // What is saved there is what their website shows, within a minute; nothing goes to Stray Wolf as a request.
+  // info.js (the hours logic the website itself uses), info-editor.js and info-editor.css sit next to this file.
+  // Until they have loaded, and on SW Core before 2.5, the boxes stay note boxes.
+  var INFO_FILES = "3";   // bump with every change to info.js, info-editor.js or info-editor.css
   var infoNow = null, infoDemo = null;
   function infoBox(part) { return MODE === "hub" ? document.querySelector('[data-info="' + part + '"]') : null; }
   // "Email=a@b.com|Phone=555" (data-note-now) or "Email|Phone=For example..." (data-note-fields) as {Email: "a@b.com"}.

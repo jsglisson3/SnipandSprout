@@ -18,9 +18,9 @@
   Photos box: opens the Photos page (site-notes.js). "On your site now" there is the list in
   <template data-site-photos> at the bottom: every photo on the site's pages, with the pages it's on.
   Update it when photos are added.
-  Numbers card: stays hidden until Google Analytics is set up for this site (the notes service needs the
-  GA4 property ID saved as ga:snip-and-sprout). "Phone calls" and "Form requests" count GA4 events named
-  phone_call_click and generate_lead. Wording follows the admin's Analytics tab.
+  Home's numbers: none until Google Analytics is set up for this site (the notes service needs the
+  GA4 property ID saved as ga:snip-and-sprout). "Phone calls" and "Form messages" count GA4 events named
+  phone_call_click and generate_lead.
 -->
 <style>
   @font-face{font-family:"SW Zilla";src:url("brand/zilla-slab-600.woff2") format("woff2");font-weight:600;font-display:swap}
@@ -56,28 +56,13 @@
   .head-acts svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   /* whose portal: their logo on a small white tile and their name, then the links */
 
-  /* ---------- Home: today's date, a welcome and one line on what needs them (site-notes.js fills both), then Needs
-     you and Website visitors with their website beside them (.hm, laid out by site-notes.js) ---------- */
+  /* ---------- Home: today's date, a welcome and one line on what needs them (site-notes.js fills both). The rest of
+     Home (.hm) is drawn and styled by site-notes.js, the same on every client's portal. ---------- */
   .hm-top{padding:30px 0 0}
   .hm-date{margin:0 0 8px;font:500 12.5px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
   .hm-date:empty{display:none}
-  .site{display:grid;gap:12px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:16px}
-  .site .shot{display:block;text-decoration:none}
-  .site p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.45}
-  .site p b{color:var(--ink);font-weight:600}
-  .visit{display:inline-flex;align-items:center;gap:6px;justify-self:start;min-height:32px;font-weight:600;font-size:14.5px;color:var(--accent-text);text-decoration:none}
-  .visit:hover{text-decoration:underline;text-underline-offset:3px}
-  .visit svg{width:15px;height:15px}
-  .site a:focus-visible{outline:3px solid var(--accent-hi);outline-offset:3px;border-radius:10px}
   h1{font:700 30px/1.15 var(--slab);letter-spacing:-.005em;margin:0 0 4px;text-wrap:balance}
   .lead{margin:0;color:var(--muted);font-size:16px}
-
-  /* their website, framed, beside Home (light and subtle) */
-  .shot{position:relative;border-radius:10px;overflow:hidden;background:var(--stone);box-shadow:0 0 0 1px var(--line),0 10px 24px -16px rgba(36,34,31,.4)}
-  .shot .bar{display:flex;align-items:center;gap:5px;height:28px;padding:0 9px;background:#f1ede7;border-bottom:1px solid var(--line)}
-  .shot .bar i{width:7px;height:7px;border-radius:50%;background:#d8d1c6}
-  .shot .bar span{margin-left:8px;flex:1;height:18px;border-radius:9px;background:#fff;font:500 12.5px/18px var(--mono);color:#6f685e;padding:0 8px;letter-spacing:.02em;overflow:hidden;white-space:nowrap}
-  .shot img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:top}
 
   /* ---------- Your requests: what they've asked for, and where each one stands (filled in by site-notes.js) ---------- */
   .rq{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
@@ -233,7 +218,7 @@
        shows at a time; site-notes.js draws the side menu, the phone's bar and the link back to Home, and leaves
        out Messages or Shop for a client who has none (see "The pages of their portal" in site-notes.js). -->
 
-  <!-- Home: what needs them and their website's visitors, with their website beside them -->
+  <!-- Home: a welcome, then a few numbers, what needs them and a short look at each page (site-notes.js draws it) -->
   <section id="home" data-page="Home">
     <div class="hm-top" data-area="Welcome">
       <p class="hm-date" data-home-date></p>
@@ -241,33 +226,12 @@
       <p class="lead" data-home-say></p>
     </div>
 
-    <div class="hm">
-      <div>
-        <!-- Needs you: a question from Stray Wolf, new messages, anything not sent yet (site-notes.js fills the list) -->
-        <section class="pp-sec" aria-labelledby="needs-h">
-          <div class="pp-h"><div><h2 id="needs-h">Needs you <span class="pp-n hot" data-needs-n hidden></span></h2></div></div>
-          <div class="pp-card"><ul class="pp-rows" data-needs></ul></div>
-        </section>
-
-        <!-- Website visitors: a few numbers from Google Analytics, each with its last four weeks. site-notes.js asks
-             /api/stats after login and draws the card in the empty box; hidden until real numbers come (the demo shows
-             sample ones). -->
-        <section class="pp-sec" data-stats hidden aria-labelledby="stats-h">
-          <div class="pp-h"><div><h2 id="stats-h">Website visitors</h2><p data-stat="range">Last 4 weeks</p></div></div>
-          <div class="wv"></div>
-        </section>
-      </div>
-
-      <!-- Their website: its picture opens it in a new tab. Edit my website is in the side menu. -->
-      <aside class="pp-sec hm-side" aria-labelledby="site-h">
-        <div class="pp-h"><div><h2 id="site-h">Your website</h2></div></div>
-        <div class="site">
-          <a class="shot" href="{{home}}" target="_blank" rel="noopener" title="Open your website in a new tab"><div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>snipandsproutco.com</span></div><img src="brand/site-preview.jpg" alt="Your website's homepage" width="960" height="600"></a>
-          <p>Need a change? Use <b>Edit my website</b>, tap the part you mean, and say what you'd like.</p>
-          <a class="visit" href="{{home}}" target="_blank" rel="noopener" title="Open your website in a new tab">Visit your website<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
-        </div>
-      </aside>
-    </div>
+    <!-- Home, drawn by site-notes.js after login, the same on every client's portal: the numbers (Google Analytics,
+         when this site has it; the demo shows sample ones), Needs you, then Your website, Requests, Messages and
+         Shop, each with a link to its page. data-site-shot is the picture of the homepage for the Your website
+         card (update the file when the homepage changes), data-site-href where it opens, data-site-name the
+         address shown on it. -->
+    <div class="hm" data-home data-site-shot="brand/site-preview.jpg" data-site-href="{{home}}" data-site-name="snipandsproutco.com"></div>
   </section>
 
   <!-- Messages: what people send with the form on the website, for a client whose form sends to the notes service.
@@ -353,7 +317,7 @@
     </div>
     <div class="rule"></div>
     <div class="fine">
-      <span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Private page for Snip &amp; Sprout Co.. Only your password opens it.</span>
+      <span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Private page for Snip &amp; Sprout Co. Only your password opens it.</span>
       <a href="https://straywolftech.com/privacy.html" rel="noopener">Privacy</a>
       <a href="https://straywolftech.com/terms.html" rel="noopener">Terms</a>
       <span>© 2026 Stray Wolf Technology</span>

@@ -30,13 +30,15 @@ agrees to switch. While `DRAFT` is `true` in `build.mjs`, every page tells searc
   What is typed in `build.mjs` is only the fallback, for before anything is saved or when the service can't be
   reached. Holidays in the next two weeks show under each hours table, and the open-now line knows about them.
 - **The Client Portal** (`/portal/`) has a white side menu like Stray Wolf's admin (her logo, Edit my website, a
-  link to each page, Let's talk at its foot) and a page for each part, one on screen at a time: Home (what needs her
-  and Website visitors, the last 4 weeks week by week, with her website beside them), Messages (when her website's form sends there),
+  link to each page, Let's talk at its foot) and a page for each part, one on screen at a time: Home (a few numbers from
+  Google Analytics once this site has it, what needs her, then a short look at each page with a link to it: her
+  website with today's hours, contact info and social pages, her latest requests and messages, her shop), Messages (when her website's form sends there),
   Shop (her own shop list: items, prices, photos, Square links), Website info (hours, contact info and social
   pages, which she edits and saves herself; a new logo and photos, which she sends to Stray Wolf) and Requests
   (where each thing she sent stands). Each page is a `<section data-page>` in `src/portal.html`; `site-notes.js`
-  draws the side menu, a phone's bottom bar and the whole Website visitors card (into the page's empty
-  `<div class="wv">`). The same script gives her Edit mode on her own pages.
+  draws the side menu, a phone's bottom bar and all of Home (into the page's empty `<div class="hm" data-home>`,
+  whose `data-site-shot`, `data-site-href` and `data-site-name` give the picture of her home page, where it opens
+  and the address shown on it). The same script gives her Edit mode on her own pages.
 
 ## Build and preview
 
@@ -73,7 +75,7 @@ Cloudflare Workers and Pages app on GitHub still has this repository under Repos
 | `img/`, `img/shop/`, `img/gal/` | Every photo the site uses, already cropped and sized (WebP). `img/gal/` holds the Gallery's 4:5 tiles, and the whole photo (`-full`) for the ones that are only on the Gallery. `img/share.jpg` (1200 × 630, her Plant Bar) is the picture shown when a link to the site is shared in a text or a post. |
 | `fonts/` | Figtree (everything) and Lora (the header menu), served from the site itself (SIL Open Font License). |
 | `vendor/` | Stray Wolf's shared files, **copied unchanged**: `site-notes.js`, `shop-manager.js`, `shop-manager.css` (`site-notes.js` loads the last two from beside itself when she has a shop) and `html2canvas.min.js` (Client Portal), `shop.js` and `shop.css` (shop list), `info.js` (business info on every page), `info-editor.js` and `info-editor.css` (the hours and contact editor in her portal; `site-notes.js` loads them from beside itself). They must stay byte-identical to the copies on Stray Wolf's other client sites; per-site words go in `data-` settings in `build.mjs`. |
-| `portal-brand/` | The Stray Wolf logos and fonts the portal page uses, and `site-preview.jpg`, the small picture of the home page beside Home. |
+| `portal-brand/` | The Stray Wolf logos and fonts the portal page uses, and `site-preview.jpg`, the small picture of the home page on Home's Your website card (replace it when the home page changes). |
 | `version.json` | The site's version and latest changes, newest first. The Stray Wolf admin reads it from the live site. It is public, so say only what a visitor could see. |
 
 ## Security

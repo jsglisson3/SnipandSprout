@@ -104,7 +104,7 @@ html.swi-on{overflow:hidden}
 .swi-cell.lit{border-color:var(--swi-accent);background:#fff}
 .swi-btn.sm{min-height:40px;padding:6px 16px;font-size:14px}
 
-/* the admin's Google listing, first on the page */
+/* the Google listing, first on the page */
 .swi-g{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 20px;padding:14px 18px}
 .swi-g-id{display:flex;gap:12px;align-items:flex-start;min-width:0}
 .swi-g-id>svg{width:22px;height:22px;flex:none;margin-top:2px}
@@ -127,7 +127,7 @@ html.swi-on{overflow:hidden}
 .swi-lk-acts .swi-btn{display:inline-flex;align-items:center;gap:8px}
 .swi-lk-acts .swi-btn svg{width:18px;height:18px}
 
-/* the admin's part headings, the time zone beside Hours */
+/* the part headings (the admin's time zone beside Hours) */
 .swi-parthead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 10px}
 .swi-parthead .swi-part{margin:0}
 .swi-tz{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--swi-muted)}
@@ -156,13 +156,15 @@ html.swi-on{overflow:hidden}
 .swi-changes li+li{border-top:1px solid var(--swi-line)}
 .swi-changes b{display:block;color:var(--swi-ink);font-weight:400}
 
-/* the admin: its own type, lighter headings, no page chrome */
+/* the admin, and the portal's page so the two look the same: lighter headings, a smaller type size. In the admin
+   the headings take its own font, on the portal's page the plain one; the page's title keeps its slab. */
 .swi.admin{--swi-head:inherit;font-size:15px}
-.swi.admin .swi-card h2,.swi.admin .swi-part{font-size:16px;font-weight:500}
-.swi.admin .swi-btn{font-weight:500}
-.swi.admin .swi-part{margin-top:6px}
+.swi-page .swi-body{--swi-head:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px}
+.swi.admin .swi-card h2,.swi.admin .swi-part,.swi-page .swi-card h2,.swi-page .swi-part{font-size:16px;font-weight:500}
+.swi.admin .swi-btn,.swi-page .swi-btn{font-weight:500}
+.swi.admin .swi-part,.swi-page .swi-part{margin-top:6px}
 /* the save bar stays in sight at the foot of the window while there is something to save */
-.swi.admin .swi-save{position:sticky;bottom:0;z-index:2;margin:4px -12px 14px;padding:10px 12px;background:rgba(247,244,239,.94);backdrop-filter:blur(6px);border-radius:14px}
+.swi.admin .swi-save,.swi-page .swi-save{position:sticky;bottom:0;z-index:2;margin:4px -12px 14px;padding:10px 12px;background:rgba(247,244,239,.94);backdrop-filter:blur(6px);border-radius:14px}
 @media (max-width:1180px){.swi-cols.even{grid-template-columns:1fr}}
 
 @media (max-width:760px){

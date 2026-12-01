@@ -1,31 +1,33 @@
 /*
  * Stray Wolf business info editor: a client's hours, holidays and special days, contact details and social pages.
- * One screen for both sides: Stray Wolf's admin (every part on the client's page) and the client's own portal
- * (one part at a time, as a page over the portal). What is saved here is what the client's website shows
- * (kit/info/info.js reads it from SW Core), within about a minute.
+ * One screen for both sides, laid out the same way: Stray Wolf's admin (inside the client's page) and the client's
+ * own portal (a page over the portal). Both show the Google listing first when one is linked, then the hours, then
+ * contact and social pages side by side. What is saved here is what the client's website shows (kit/info/info.js
+ * reads it from SW Core), within about a minute.
  *
  * Needs kit/info/info.js loaded first (the same hours logic the website uses) and editor.css.
  *
  *   SWInfoEditor.mount(el, opts)   every part, drawn inside el (the admin). Answers {set(info), dirty()}.
- *   SWInfoEditor.open(part, opts)  one part ("hours", "contact" or "social") as a page over the portal.
+ *   SWInfoEditor.open(part, opts)  every part as a page over the portal, scrolled to part ("hours", "contact" or "social").
  *   SWInfoEditor.fill(root, info)  the portal's "On your site now" lists inside root, from the saved info.
  *   SWInfoEditor.demo(info, by)    a stand-in for SW Core that keeps changes in the page: {call}. by = who is
  *                                  changing it, "client" (the portal's try-it mode) or "sw" (the admin's).
  *
  * opts:
  *   info      the record from SW Core (/api/my-info or /api/admin/infos)
- *   mode      "portal" or "admin" (the admin also sets the time zone and links the Google listing)
+ *   mode      "portal" or "admin" (only the admin sets the time zone and links or unlinks the Google listing)
  *   call      function (path, body) -> Promise of SW Core's answer; path is "/save", "/undo", "/google", ...
  *   name      the client's name (the admin's list of changes says who changed what)
- *   title     the hours part's heading, "Shop hours" unless given
+ *   title     the hours part's heading, "Hours" unless given (the portal passes its own, like "Shop hours")
  *   fields    which contact lines to show, ["phone", "email", "address", "area"] unless given
  *   socials   the social pages the website has a spot for, by name: ["Instagram", "Etsy"]
  *   read      (admin) true when typed, fields and socials were read from their website (SW Core 2.11, /site)
  *   typed     what is typed into the website today, shown until something is saved in its place:
  *             {hours: [7 days, Sunday first], contact: {phone, ...}, social: {Instagram: "instagram.com/..."}}
  *   zones     (admin) the time zones to pick from, {id: name};  googleKey  (admin) whether Google hours are set up
- *             With a listing linked, the admin's Fill in from Google asks SW Core for it now ("/google", fresh) and
- *             copies its phone, address, hours and Maps link into the boxes, marked, for Stray Wolf to check and save.
+ *             With a listing linked (info.google in the admin, info.onGoogle in the portal), Fill in from Google asks
+ *             SW Core for it ("/google", fresh; a client's ask is answered from a copy up to an hour old) and copies
+ *             its phone, address, hours and Maps link into the boxes, marked, to check and save.
  *   live      (admin) false while the client's website isn't hooked up yet, so "Saved" doesn't promise it shows
  *   back      the back link's words, "Overview" unless given
  *   onChange  function (info) after every save or undo;  onClose  function () after the page closes
@@ -109,6 +111,7 @@
     var filled = null, lit = {};                          // the last Fill in from Google: what it changed, and those boxes
     var typed = o.typed || {}, fields = o.fields || ["phone", "email", "address", "area"];
     var has = function (p) { return parts.indexOf(p) >= 0; };
+    var linked = function () { return admin ? !!info.google : !!info.onGoogle; };
 
     // What the screen starts from: what is saved, else what is typed into the website, else a plain week.
     function start(next) {
@@ -172,10 +175,10 @@
     }
     function undo(id) { send("/undo", { id: id }, function (d) { start(d.info); flash = "undone"; draw(); if (o.onChange) o.onChange(info); }); }
     function askGoogle(fresh) {
-      if (!admin || !info.google) { google = null; return; }
+      if (!linked()) { google = null; return; }
       o.call("/google", fresh ? { fresh: true } : {}).then(function (d) { google = d && d.ok ? d.google : null; drawGoogle(); }, function () {});
     }
-    // Admin: Google's phone, address, hours and Maps link into the boxes, only where they really differ (a phone
+    // Google's phone, address, hours and Maps link into the boxes, only where they really differ (a phone
     // number written another way, or "Ave." for "Ave", is the same). Nothing is saved: the boxes it changed are
     // marked, the save bar says what changed, and Put back undoes it. Google itself is only read.
     function fillFromGoogle() {
@@ -184,7 +187,7 @@
       o.call("/google", { fresh: true }).then(function (d) {
         if (!d || !d.ok) return fail((d && d.error) || "Google couldn't be reached. Check your internet and try again.");
         if (d.problem) return fail(d.problem);
-        if (!d.google) return fail("Google gave nothing back for this listing. Try Unlink, then Find on Google again.");
+        if (!d.google) return fail(admin ? "Google gave nothing back for this listing. Try Unlink, then Find on Google again." : "Google didn't answer just now. Try again in a little while.");
         busy = false; google = d.google;
         var before = copy(draft), got = [], odd = [], n = 0;
         var plain = function (v) { return String(v || "").toLowerCase().replace(/[^a-z0-9]/g, ""); };
@@ -284,7 +287,7 @@
     // Contact info and social pages: one row per line their website has, like the portal's "On your site now" list.
     // Each row's box looks like plain text until pointed at; an empty one shows an example or "Not on ... website".
     function cardHead(id, title, sub) {
-      return h("div", { class: "swi-head" }, [h("div", {}, [admin ? h("h2", { id: id, text: title }) : h("h2", { id: id, class: "swi-sr", text: title }), sub ? h("p", { class: "swi-hint", text: sub }) : null])]);
+      return h("div", { class: "swi-head" }, [h("div", {}, [h("h2", { id: id, text: title }), sub ? h("p", { class: "swi-hint", text: sub }) : null])]);
     }
     function cell(key, value, attrs, on, example, tip) {
       var bad = problems[key];
@@ -301,7 +304,7 @@
     var tick = '<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
     function contactCard() {
       return h("section", { class: "swi-card", "aria-labelledby": "swi-ct" }, [
-        cardHead("swi-ct", "Contact info", admin ? (o.read === false ? "Their website couldn't be read, so these lines start empty." : "What their website shows.") : ""),
+        cardHead("swi-ct", "Contact info", admin ? (o.read === false ? "Their website couldn't be read, so these lines start empty." : "What their website shows.") : "What your website shows."),
         h("div", { class: "swi-table" }, fields.map(function (k) {
           var c = CONTACT[k];
           return row([c[0]], k, [cell(k, draft.contact[k], { type: c[1], autocomplete: c[2], maxlength: k === "address" ? 200 : 120 }, function (v) { draft.contact[k] = v; },
@@ -310,7 +313,7 @@
     }
     function socialCard() {
       return h("section", { class: "swi-card", "aria-labelledby": "swi-so" }, [
-        cardHead("swi-so", "Social pages", admin ? "The pages their website has a spot for." : ""),
+        cardHead("swi-so", "Social pages", "The pages " + (admin ? "their" : "your") + " website has a spot for."),
         h("div", { class: "swi-table soc" }, draft.social.map(function (x, i) {
           var b = brandOf(x.name);
           return row([logo(x.name), h("span", { text: x.name })], "u" + i, [svg(tick), cell("u" + i, x.url, { type: "text", inputmode: "url", autocapitalize: "off", autocomplete: "off", spellcheck: "false", maxlength: 300 },
@@ -323,8 +326,10 @@
         h("select", { class: "swi-in", "data-k": "tz", onchange: function () { draft.tz = this.value; redraw(); } },
           Object.keys(o.zones || {}).map(function (id) { var op = h("option", { value: id, text: o.zones[id] }); op.selected = id === draft.tz; return op; }))]);
     }
-    // Admin only: their Google listing, first on the page, as it can fill in everything below. Google is only read.
+    // Their Google listing, first on the page, as it can fill in everything below. Google is only read. The admin
+    // links and unlinks it; the portal shows it only once Stray Wolf has linked one, with the same Fill in from Google.
     function googleCard() {
+      if (!admin) return linked() ? listingCard({ name: google && google.name || "Your Google listing", address: google && google.address || "" }) : null;
       if (!o.googleKey) return null;
       var g = info.google, list = null;
       if (!g) {
@@ -338,17 +343,22 @@
           h("div", { class: "swi-g-id" }, [svg(ICON.google), h("div", {}, [h("b", { text: "Link their Google listing" }), h("small", { text: "To fill this page in from Google and show their Google rating. Nothing is changed on Google." })])]),
           h("div", { class: "swi-find" }, [q, h("button", { class: "swi-btn quiet", type: "button", text: "Find on Google", onclick: find })]), list]);
       }
+      return listingCard(g);
+    }
+    // A linked listing: its name, address, rating and Maps link, and Fill in from Google (and Unlink in the admin).
+    function listingCard(g) {
       return h("section", { class: "swi-card swi-g", "aria-label": "Google listing" }, [
-        h("div", { class: "swi-g-id" }, [svg(ICON.google), h("div", {}, [h("b", { text: g.name }), h("small", { text: String(g.address || "").replace(/,\s*(USA|United States)$/, "") }), h("p", { class: "swi-lk-more", "data-glk": true })])]),
+        h("div", { class: "swi-g-id" }, [svg(ICON.google), h("div", {}, [h("b", { "data-gname": true, text: g.name }), h("small", { "data-gaddr": true, text: String(g.address || "").replace(/,\s*(USA|United States)$/, "") }), h("p", { class: "swi-lk-more", "data-glk": true })])]),
         h("div", { class: "swi-lk-acts" }, [
           h("button", { class: "swi-btn quiet", type: "button", "data-k": "gfill", disabled: !!busy, title: "Put Google's phone, address, hours and listing link in the boxes below, marked, to check before you save. Nothing is changed on Google.",
             onclick: fillFromGoogle }, [svg(ICON.google), h("span", { text: busy === "google" ? "Asking Google…" : "Fill in from Google" })]),
-          h("button", { class: "swi-link", type: "button", "data-k": "gunlink", text: "Unlink", title: "Stop using this listing for Fill in from Google and the Google rating", disabled: !!busy,
-            onclick: function () { send("/google-link", { placeId: "" }, function () { delete info.google; google = null; draw(); }); } })])]);
+          admin ? h("button", { class: "swi-link", type: "button", "data-k": "gunlink", text: "Unlink", title: "Stop using this listing for Fill in from Google and the Google rating", disabled: !!busy,
+            onclick: function () { send("/google-link", { placeId: "" }, function () { delete info.google; google = null; draw(); }); } }) : null])]);
     }
-    // The rating and Maps link inside the Google card, once Google has answered.
+    // The rating and Maps link inside the Google card, once Google has answered (in the portal, its name and address too).
     function drawGoogle() {
-      var more = box.querySelector("[data-glk]");
+      var more = box.querySelector("[data-glk]"), name = box.querySelector("[data-gname]"), addr = box.querySelector("[data-gaddr]");
+      if (!admin && google && name) { name.textContent = google.name || name.textContent; addr.textContent = String(google.address || "").replace(/,\s*(USA|United States)$/, ""); }
       if (more) more.replaceChildren.apply(more, !google ? [] : [
         typeof google.rating === "number" ? h("span", { class: "swi-rate" }, [h("span", { class: "swi-star", "aria-hidden": "true", text: "★" }),
           google.rating.toFixed(1) + " from " + google.count + (google.count === 1 ? " review" : " reviews")]) : h("span", { text: "No Google reviews yet" }),
@@ -383,12 +393,12 @@
       var kids = [];
       if (has("hours")) {
         var s = info.hours ? I.status(info) : null;
-        if (admin) kids.push(googleCard(), h("div", { class: "swi-parthead" }, [h("h2", { class: "swi-part", text: "Hours" }), zonePick()]));
+        kids.push(googleCard(), h("div", { class: "swi-parthead" }, [h("h2", { class: "swi-part", text: o.title || "Hours" }), admin ? zonePick() : null]));
         if (s) kids.push(h("p", { class: "swi-pill " + (s.open ? "open" : "shut") }, [h("i"), (admin ? "Their" : "Your") + " website says: " + s.short]));
         kids.push(h("div", { class: "swi-cols" }, [weekCard(), specialCard()]));
       }
-      if (admin) kids.push(h("h2", { class: "swi-part", text: "Contact and social pages" }), h("div", { class: "swi-cols even" }, [contactCard(), socialCard()]));
-      else { if (has("contact")) kids.push(contactCard()); if (has("social")) kids.push(socialCard()); }
+      if (has("contact") || has("social")) kids.push(h("h2", { class: "swi-part", text: "Contact and social pages" }),
+        h("div", { class: "swi-cols even" }, [has("contact") ? contactCard() : null, has("social") ? socialCard() : null]));
       kids.push(saveBar(), changesList());
       box.replaceChildren.apply(box, kids.filter(Boolean));
       drawGoogle();
@@ -416,20 +426,19 @@
     return Editor(el, o, ["hours", "contact", "social"]);
   }
 
-  /* ----- the portal: one part as a page over the portal ----- */
+  /* ----- the portal: every part as a page over the portal, scrolled to the part they opened ----- */
   var page = null;
   function open(part, o) {
     if (page) return;
-    var titles = { hours: o.title || "Shop hours", contact: "Contact info", social: "Your social pages" };
     var from = document.activeElement, body = h("div", { class: "swi-body" });
     var back = h("button", { class: "swi-back", type: "button", onclick: function () { ed.leave(shut); } }, [svg(ICON.back), h("span", { text: o.back || "Overview" })]);
     var el = h("div", { class: "swi swi-page portal", role: "dialog", "aria-modal": "true", "aria-labelledby": "swi-title" }, [
-      h("div", { class: "swi-wrap" }, [back, h("h1", { id: "swi-title", text: titles[part] }), h("p", { class: "swi-sub", text: LIVE }), body])]);
+      h("div", { class: "swi-wrap" }, [back, h("h1", { id: "swi-title", text: "Business info" }), h("p", { class: "swi-sub", text: LIVE }), body])]);
     // Everything behind the page is out of reach while it is open (keyboard and screen readers too).
     var behind = Array.prototype.filter.call(document.body.children, function (x) { return !x.inert; });
     behind.forEach(function (x) { x.inert = true; });
     document.body.appendChild(el); document.documentElement.classList.add("swi-on");
-    var ed = Editor(body, o, [part]);
+    var ed = Editor(body, o, ["hours", "contact", "social"]);
     function shut() {
       behind.forEach(function (x) { x.inert = false; });
       el.remove(); document.documentElement.classList.remove("swi-on"); page = null;
@@ -444,7 +453,9 @@
     function onPop() { if (!ed.dirty()) return shut(); try { history.pushState({ swi: part }, "", "#" + part); } catch (e) {} ed.leave(shut); }
     document.addEventListener("keydown", onKey); window.addEventListener("popstate", onPop);
     try { history.pushState({ swi: part }, "", "#" + part); } catch (e) {}
-    page = el; el.scrollTop = 0; back.focus();
+    page = el; el.scrollTop = 0; back.focus({ preventScroll: true });
+    var to = part === "contact" ? "swi-ct" : part === "social" ? "swi-so" : "";
+    if (to) { var at = body.querySelector("#" + to); if (at) el.scrollTop = Math.max(0, at.closest(".swi-cols").getBoundingClientRect().top - 70); }
   }
 
   /* ----- the portal's "On your site now" lists ----- */
