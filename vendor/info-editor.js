@@ -20,9 +20,12 @@
  *   title     the hours part's heading, "Shop hours" unless given
  *   fields    which contact lines to show, ["phone", "email", "address", "area"] unless given
  *   socials   the social pages the website has a spot for, by name: ["Instagram", "Etsy"]
+ *   read      (admin) true when typed, fields and socials were read from their website (SW Core 2.11, /site)
  *   typed     what is typed into the website today, shown until something is saved in its place:
  *             {hours: [7 days, Sunday first], contact: {phone, ...}, social: {Instagram: "instagram.com/..."}}
  *   zones     (admin) the time zones to pick from, {id: name};  googleKey  (admin) whether Google hours are set up
+ *             With a listing linked, the admin's Fill in from Google asks SW Core for it now ("/google", fresh) and
+ *             copies its phone, address, hours and Maps link into the boxes, marked, for Stray Wolf to check and save.
  *   live      (admin) false while the client's website isn't hooked up yet, so "Saved" doesn't promise it shows
  *   back      the back link's words, "Overview" unless given
  *   onChange  function (info) after every save or undo;  onClose  function () after the page closes
@@ -31,8 +34,32 @@
   var I = window.SWInfo;
   var CONTACT = { phone: ["Phone", "tel", "tel"], email: ["Email", "email", "email"], address: ["Address", "text", "street-address"], area: ["Area served", "text", "off"] };
   var LIVE = "Changes you save here go live on your website within a minute.";
-  var EXAMPLE = { instagram: "instagram.com/yourname", facebook: "facebook.com/yourpage", etsy: "etsy.com/shop/YourShop", tiktok: "tiktok.com/@yourname",
-    youtube: "youtube.com/@yourname", linkedin: "linkedin.com/company/yourname", google: "maps.app.goo.gl/yourplace" };
+  // Social sites known by name: their own logo (a 24 by 24 box, the same ones the portal's "On your site now" list
+  // shows) and an example of the address. Any other page gets LINK_LOGO. Logos: Simple Icons (CC0), Google's own "G".
+  var BRANDS = {
+    facebook: { ph: "facebook.com/yourpage",
+      svg: '<circle cx="12" cy="12" r="11" fill="#fff"/><path fill="#0866FF" d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/>' },
+    instagram: { ph: "instagram.com/yourname",
+      svg: '<radialGradient id="swi-ig" cx=".3" cy="1.07" r="1.5"><stop offset=".05" stop-color="#fdf497"/><stop offset=".45" stop-color="#fd5949"/><stop offset=".6" stop-color="#d6249f"/><stop offset=".9" stop-color="#285aeb"/></radialGradient><rect width="24" height="24" rx="6" fill="url(#swi-ig)"/><path fill="#fff" transform="translate(4.5 4.5) scale(.625)" d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/>' },
+    linkedin: { ph: "linkedin.com/company/yourname",
+      svg: '<rect x="2" y="2" width="20" height="20" fill="#fff"/><path fill="#0A66C2" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>' },
+    google: { name: "Google business", ph: "maps.app.goo.gl/yourplace",
+      svg: '<path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>' },
+    etsy: { ph: "etsy.com/shop/yourshop",
+      svg: '<rect width="24" height="24" rx="6" fill="#F1641E"/><path fill="#fff" transform="translate(6 6) scale(.5)" d="M8.559 2.445c0-.325.033-.52.59-.52h7.465c1.3 0 2.02 1.11 2.54 3.193l.42 1.666h1.27c.23-4.728.43-6.784.43-6.784s-3.196.36-5.09.36H6.635L1.521.196v1.37l1.725.326c1.21.24 1.5.496 1.6 1.606 0 0 .11 3.27.11 8.64 0 5.385-.09 8.61-.09 8.61 0 .973-.39 1.333-1.59 1.573l-1.722.33V24l5.13-.165h8.55c1.935 0 6.39.165 6.39.165.105-1.17.75-6.48.855-7.064h-1.2l-1.284 2.91c-1.005 2.28-2.476 2.445-4.11 2.445h-4.906c-1.63 0-2.415-.64-2.415-2.05V12.8s3.62 0 4.79.096c.912.064 1.463.325 1.76 1.598l.39 1.695h1.41l-.09-4.278.192-4.305h-1.391l-.45 1.89c-.283 1.244-.48 1.47-1.754 1.6-1.666.17-4.815.14-4.815.14V2.45h-.05z"/>' },
+    tiktok: { name: "TikTok", ph: "tiktok.com/@yourname",
+      svg: '<rect width="24" height="24" rx="6" fill="#000"/><g transform="translate(5.5 5) scale(.58)"><path id="swi-tt" fill="#25F4EE" transform="translate(-.9 -.9)" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/><use href="#swi-tt" fill="#FE2C55" transform="translate(1.8 1.8)"/><use href="#swi-tt" fill="#fff" transform="translate(.9 .9)"/></g>' },
+    youtube: { name: "YouTube", ph: "youtube.com/@yourname",
+      svg: '<path fill="#fff" d="M9 8l7 4-7 4z"/><path fill="#FF0000" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>' },
+    pinterest: { ph: "pinterest.com/yourname",
+      svg: '<circle cx="12" cy="12" r="11" fill="#fff"/><path fill="#E60023" d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.401.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.354-.629-2.758-1.379l-.749 2.848c-.269 1.045-1.004 2.352-1.498 3.146 1.123.345 2.306.535 3.55.535 6.607 0 11.985-5.365 11.985-11.987C23.97 5.39 18.592.026 11.985.026L12.017 0z"/>' },
+    x: { name: "X", ph: "x.com/yourname",
+      svg: '<rect width="24" height="24" rx="6" fill="#000"/><path fill="#fff" transform="translate(6 6) scale(.5)" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/>' }
+  };
+  var LINK_LOGO = '<rect width="24" height="24" rx="6" fill="#ece7df"/><g fill="none" stroke="#5f5a53" stroke-width="2.6" stroke-linecap="round" transform="translate(4 4) scale(.667)">' +
+    '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></g>';
+  function brandOf(name) { var k = String(name || "").toLowerCase().replace(/\s+business$/, "").trim(); return BRANDS[k === "twitter" ? "x" : k] || null; }
+  function logo(name) { var b = brandOf(name), s = svg((b ? b.svg : LINK_LOGO)); s.setAttribute("class", "swi-logo"); return s; }
 
   /* ----- small helpers ----- */
   function h(tag, props, kids) {
@@ -79,6 +106,7 @@
   function Editor(box, o, parts) {
     var mode = o.mode === "admin" ? "admin" : "portal", admin = mode === "admin";
     var info, draft, base, google = null, busy = false, flash = "", problems = {}, leaving = false, found = null;
+    var filled = null, lit = {};                          // the last Fill in from Google: what it changed, and those boxes
     var typed = o.typed || {}, fields = o.fields || ["phone", "email", "address", "area"];
     var has = function (p) { return parts.indexOf(p) >= 0; };
 
@@ -93,7 +121,7 @@
         return { name: name, url: pretty(kept ? kept.url : (typed.social || {})[name]) };
       }) };
       fields.forEach(function (k) { draft.contact[k] = info.contact[k] || (typed.contact || {})[k] || ""; });
-      base = copy(draft); problems = {};
+      base = copy(draft); problems = {}; filled = null; lit = {};
     }
     // Which parts differ from what the screen started with. A week that was never saved always counts.
     function changed() {
@@ -125,7 +153,6 @@
       if (has("contact") && draft.contact.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.contact.email.trim())) problems.email = "That email address doesn't look right.";
       if (has("social")) draft.social.forEach(function (x, i) {
         if (x.url.trim() && !/^(https?:\/\/)?[^\s/]+\.[^\s/]+/i.test(x.url.trim())) problems["u" + i] = "That needs a web address, like instagram.com/yourname.";
-        if (x.url.trim() && !x.name.trim()) problems["u" + i] = "Name this page, for example TikTok.";
       });
       return !Object.keys(problems).length;
     }
@@ -145,9 +172,47 @@
     }
     function undo(id) { send("/undo", { id: id }, function (d) { start(d.info); flash = "undone"; draw(); if (o.onChange) o.onChange(info); }); }
     function askGoogle(fresh) {
-      if (!has("hours") || !(info.onGoogle || info.google)) { google = null; return; }
+      if (!admin || !info.google) { google = null; return; }
       o.call("/google", fresh ? { fresh: true } : {}).then(function (d) { google = d && d.ok ? d.google : null; drawGoogle(); }, function () {});
     }
+    // Admin: Google's phone, address, hours and Maps link into the boxes, only where they really differ (a phone
+    // number written another way, or "Ave." for "Ave", is the same). Nothing is saved: the boxes it changed are
+    // marked, the save bar says what changed, and Put back undoes it. Google itself is only read.
+    function fillFromGoogle() {
+      if (busy) return; busy = "google"; flash = ""; draw(); focusOn("gfill");
+      var fail = function (why) { busy = false; flash = why; draw(); focusOn("gfill"); };
+      o.call("/google", { fresh: true }).then(function (d) {
+        if (!d || !d.ok) return fail((d && d.error) || "Google couldn't be reached. Check your internet and try again.");
+        if (d.problem) return fail(d.problem);
+        if (!d.google) return fail("Google gave nothing back for this listing. Try Unlink, then Find on Google again.");
+        busy = false; google = d.google;
+        var before = copy(draft), got = [], odd = [], n = 0;
+        var plain = function (v) { return String(v || "").toLowerCase().replace(/[^a-z0-9]/g, ""); };
+        var digits = function (v) { return String(v || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, ""); };
+        lit = {};
+        if (fields.indexOf("phone") >= 0 && google.phone && digits(google.phone) !== digits(draft.contact.phone)) { draft.contact.phone = google.phone; lit.phone = true; got.push("phone"); }
+        if (fields.indexOf("address") >= 0 && google.address && plain(google.address) !== plain(draft.contact.address)) { draft.contact.address = google.address; lit.address = true; got.push("address"); }
+        if (google.days) I.WEEK.forEach(function (day) {
+          var g = google.days[day];
+          if (g && g.text) { odd.push(I.DAY[day] + " (" + g.text + ")"); return; }
+          var want = g ? { open: g.open, close: g.close } : null;
+          if (!same(want, draft.hours[day])) { draft.hours[day] = want; lit["d" + day] = true; n++; }
+        });
+        if (n) got.push(n === 1 ? "hours for 1 day" : n === 7 ? "the hours for every day" : "hours for " + n + " days");
+        // The Maps link goes in an empty Google line only (a link typed there already opens the same listing), and only
+        // when their website has a spot for it.
+        var row = draft.social.filter(function (x) { return x.name.toLowerCase() === "google"; })[0];
+        if (google.maps && row && !row.url.trim()) {
+          row.url = pretty(google.maps); lit["u" + draft.social.indexOf(row)] = true; got.push("Google link");
+        }
+        filled = { got: got, odd: odd, before: before };
+        draw(); flash = "google"; var bar = box.querySelector(".swi-save"); if (bar) bar.replaceWith(saveBar());
+        focusOn(got.length ? "putback" : "gfill");
+      }, function () { fail("Google couldn't be reached. Check your internet and try again."); });
+    }
+    function putBack() { draft = filled.before; filled = null; lit = {}; redraw("gfill"); }
+    function focusOn(k) { var el = box.querySelector('[data-k="' + k + '"]'); if (el) el.focus(); }
+    function words(list) { return list.length < 2 ? list.join("") : list.slice(0, -1).join(", ") + " and " + list[list.length - 1]; }
 
     /* ----- drawing ----- */
     function timeBox(value, label, key, bad, on) {
@@ -163,7 +228,7 @@
       var today = I.now(draft.tz).day, first = I.WEEK.filter(function (d) { return draft.hours[d]; })[0];
       var rows = I.WEEK.map(function (d) {
         var day = draft.hours[d], name = I.DAY[d], bad = problems["d" + d];
-        return h("div", { class: "swi-row" + (d === today ? " today" : "") }, [
+        return h("div", { class: "swi-row" + (d === today ? " today" : "") + (lit["d" + d] ? " lit" : "") }, [
           h("span", { class: "swi-day" }, [name, d === today ? h("small", { text: "Today" }) : null]),
           toggle(!!day, name + ", open", "d" + d + "s", function (on) {
             // A day switched on starts with the hours of the open day before it, so a week is quick to fill in.
@@ -178,11 +243,10 @@
       });
       return h("section", { class: "swi-card", "aria-labelledby": "swi-wk" }, [
         h("div", { class: "swi-head" }, [
-          h("div", {}, [h("h2", { id: "swi-wk", text: "Every week" }), h("p", { class: "swi-hint", text: info.hours ? "Switch a day off to show it as closed." : "Not saved yet. Check each day, then save." })]),
+          h("div", {}, [h("h2", { id: "swi-wk", text: "Every week" }), h("p", { class: "swi-hint", text: info.hours ? "Switch a day off to show it as closed." : typed.hours ? "As typed into " + (admin ? "their" : "your") + " website. Save to keep it here." : "Not saved yet. Check each day, then save." })]),
           first != null ? h("button", { class: "swi-link", type: "button", "data-k": "copy", title: "Give every day the same hours as " + I.DAY[first],
             onclick: function () { draft.hours = draft.hours.map(function () { return copy(draft.hours[first]); }); redraw(); }, text: "Copy " + I.DAY[first] + " to all days" }) : null]),
-        h("div", {}, rows),
-        h("div", { class: "swi-google", "data-google": true, hidden: true })]);
+        h("div", {}, rows)]);
     }
     function specialCard() {
       var today = I.now(draft.tz).date, taken = {};
@@ -217,72 +281,78 @@
             onclick: function () { draft.special.push({ date: "", name: "", fresh: true }); redraw("s" + (draft.special.length - 1) + "d"); } })))])]);
     }
     function sortSpecial() { draft.special.sort(function (a, z) { return (a.date || "9") < (z.date || "9") ? -1 : 1; }); }
-    function field(label, key, value, attrs, on, hint) {
-      var bad = problems[key];
-      return h("div", { class: "swi-f" }, [
-        h("label", { for: "swi-" + key, text: label }),
-        h("input", Object.assign({ class: "swi-in", id: "swi-" + key, value: value, "data-k": key, "aria-invalid": bad ? "true" : null, "aria-describedby": bad ? "swi-" + key + "-e" : null,
-          oninput: function () { on(this.value); touched(); } }, attrs)),
-        bad ? h("p", { class: "swi-err", id: "swi-" + key + "-e", role: "alert", text: bad }) : hint ? h("p", { class: "swi-hint", text: hint }) : null]);
+    // Contact info and social pages: one row per line their website has, like the portal's "On your site now" list.
+    // Each row's box looks like plain text until pointed at; an empty one shows an example or "Not on ... website".
+    function cardHead(id, title, sub) {
+      return h("div", { class: "swi-head" }, [h("div", {}, [admin ? h("h2", { id: id, text: title }) : h("h2", { id: id, class: "swi-sr", text: title }), sub ? h("p", { class: "swi-hint", text: sub }) : null])]);
     }
+    function cell(key, value, attrs, on, example, tip) {
+      var bad = problems[key];
+      return h("span", { class: "swi-cellw" }, [
+        h("input", Object.assign({ class: "swi-cell" + (lit[key] ? " lit" : ""), id: "swi-" + key, value: value, "data-k": key, "aria-invalid": bad ? "true" : null, "aria-describedby": bad ? "swi-" + key + "-e" : null,
+          placeholder: example || "Not on " + (admin ? "their" : "your") + " website", title: tip,
+          oninput: function () { on(this.value); touched(); } }, attrs)),
+        example ? h("em", { class: "swi-eg", "aria-hidden": "true", text: "Example" }) : null]);
+    }
+    function row(label, key, kids) {
+      var bad = problems[key];
+      return h("div", { class: "swi-tr" + (lit[key] ? " lit" : "") }, [h("label", { for: "swi-" + key }, label)].concat(kids, bad ? h("p", { class: "swi-err", id: "swi-" + key + "-e", role: "alert", text: bad }) : null));
+    }
+    var tick = '<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
     function contactCard() {
-      return h("section", { class: "swi-card swi-pad", "aria-labelledby": "swi-ct" }, [
-        admin ? h("h2", { id: "swi-ct", text: "Contact info" }) : h("h2", { id: "swi-ct", class: "swi-sr", text: "Contact info" }),
-        h("div", { class: "swi-fields" }, fields.map(function (k) {
+      return h("section", { class: "swi-card", "aria-labelledby": "swi-ct" }, [
+        cardHead("swi-ct", "Contact info", admin ? (o.read === false ? "Their website couldn't be read, so these lines start empty." : "What their website shows.") : ""),
+        h("div", { class: "swi-table" }, fields.map(function (k) {
           var c = CONTACT[k];
-          return field(c[0], k, draft.contact[k], { type: c[1], autocomplete: c[2], maxlength: k === "address" ? 200 : 120 }, function (v) { draft.contact[k] = v; });
-        })),
-        h("p", { class: "swi-hint", text: "An empty line keeps what " + (admin ? "is typed into their website." : "your website shows now.") })]);
+          return row([c[0]], k, [cell(k, draft.contact[k], { type: c[1], autocomplete: c[2], maxlength: k === "address" ? 200 : 120 }, function (v) { draft.contact[k] = v; },
+            null, "The " + c[0].toLowerCase() + " " + (admin ? "their" : "your") + " website shows. Click to change it.")]);
+        }))]);
     }
     function socialCard() {
-      var lines = draft.social.map(function (x, i) {
-        var loose = admin && x.fresh;                       // a page Stray Wolf adds by hand also needs its name
-        return h("div", { class: "swi-soc" }, [
-          loose ? h("input", { class: "swi-in name", type: "text", maxlength: 30, value: x.name, placeholder: "TikTok", "aria-label": "Name of the page", "data-k": "u" + i + "n", oninput: function () { x.name = this.value; touched(); } }) : null,
-          field(loose ? "Its web address" : x.name, "u" + i, x.url, { type: "text", inputmode: "url", autocapitalize: "off", autocomplete: "off", spellcheck: "false", maxlength: 300,
-            placeholder: EXAMPLE[x.name.toLowerCase()] || "Paste the link to the page" }, function (v) { x.url = v; })]);
-      });
-      return h("section", { class: "swi-card swi-pad", "aria-labelledby": "swi-so" }, [
-        admin ? h("h2", { id: "swi-so", text: "Social pages" }) : h("h2", { id: "swi-so", class: "swi-sr", text: "Social pages" }),
-        h("div", { class: "swi-fields" }, lines),
-        h("p", { class: "swi-hint", text: admin ? "The website shows the pages it has a spot for. An empty line keeps what is typed into it." : "Paste the link to each page you have. An empty line keeps what your website shows now." }),
-        admin ? h("div", { class: "swi-chips" }, [h("button", { class: "swi-chip other", type: "button", "data-k": "addsoc", text: "+ Another page",
-          onclick: function () { draft.social.push({ name: "", url: "", fresh: true }); redraw("u" + (draft.social.length - 1) + "n"); } })]) : null]);
+      return h("section", { class: "swi-card", "aria-labelledby": "swi-so" }, [
+        cardHead("swi-so", "Social pages", admin ? "The pages their website has a spot for." : ""),
+        h("div", { class: "swi-table soc" }, draft.social.map(function (x, i) {
+          var b = brandOf(x.name);
+          return row([logo(x.name), h("span", { text: x.name })], "u" + i, [svg(tick), cell("u" + i, x.url, { type: "text", inputmode: "url", autocapitalize: "off", autocomplete: "off", spellcheck: "false", maxlength: 300 },
+            function (v) { x.url = v; }, b ? b.ph : "yourpage.com", "The link to " + (admin ? "their " : "your ") + x.name + " page. Paste it here, like " + (b ? b.ph : "yourpage.com") + ".")]);
+        }))]);
     }
-    // Admin only: the clock the website uses for "Open now", and which Google listing to compare hours with.
-    function setupCard() {
-      var zone = h("select", { class: "swi-in", id: "swi-tz", "data-k": "tz", onchange: function () { draft.tz = this.value; redraw(); } },
-        Object.keys(o.zones || {}).map(function (id) { var op = h("option", { value: id, text: o.zones[id] }); op.selected = id === draft.tz; return op; }));
+    // Admin only: the clock the website uses for "Open now", beside the Hours heading.
+    function zonePick() {
+      return h("label", { class: "swi-tz", title: "The clock their website uses to say Open now" }, [h("span", { text: "Time zone" }),
+        h("select", { class: "swi-in", "data-k": "tz", onchange: function () { draft.tz = this.value; redraw(); } },
+          Object.keys(o.zones || {}).map(function (id) { var op = h("option", { value: id, text: o.zones[id] }); op.selected = id === draft.tz; return op; }))]);
+    }
+    // Admin only: their Google listing, first on the page, as it can fill in everything below. Google is only read.
+    function googleCard() {
+      if (!o.googleKey) return null;
       var g = info.google, list = null;
-      if (found) list = h("ul", { class: "swi-found" }, found.length ? found.map(function (p) {
-        return h("li", {}, [h("div", {}, [h("b", { text: p.name }), h("small", { text: p.address })]),
-          h("button", { class: "swi-btn quiet", type: "button", text: "Use this", onclick: function () { found = null; send("/google-link", { placeId: p.id, name: p.name, address: p.address }, function (d) { info.google = d.info.google; google = d.google; draw(); }); } })]);
-      }) : [h("li", { text: "Google found no business by that name. Add the town." })]);
-      var q = h("input", { class: "swi-in", id: "swi-gq", type: "search", placeholder: "Business name and town", "data-k": "gq", onkeydown: function (e) { if (e.key === "Enter") { e.preventDefault(); find(); } } });
-      function find() { send("/google-find", { q: q.value }, function (d) { found = d.places; draw(); }); }
-      var listing = !o.googleKey ? h("p", { class: "swi-hint", text: "Off until SW Core has its Google key (the PLACES_API_KEY secret)." })
-        : g ? h("div", { class: "swi-linked" }, [h("div", {}, [h("b", { text: g.name }), h("small", { text: g.address })]),
-            h("button", { class: "swi-btn quiet", type: "button", text: "Unlink", title: "Stop comparing hours with this listing", onclick: function () { send("/google-link", { placeId: "" }, function (d) { delete info.google; google = null; draw(); }); } })])
-          : h("div", {}, [h("div", { class: "swi-find" }, [q, h("button", { class: "swi-btn quiet", type: "button", text: "Find on Google", onclick: find })]), list]);
-      return h("section", { class: "swi-card swi-pad", "aria-labelledby": "swi-su" }, [
-        h("h2", { id: "swi-su", text: "Set up" }),
-        h("div", { class: "swi-fields" }, [
-          h("div", { class: "swi-f" }, [h("label", { for: "swi-tz", text: "Time zone" }), zone, h("p", { class: "swi-hint", text: "The clock their website uses to say Open now." })]),
-          h("div", { class: "swi-f" }, [h("label", { for: "swi-gq", text: "Google listing" }), listing,
-            o.googleKey ? h("p", { class: "swi-hint", text: "Only read: the hours above get a line when Google's are different. Nothing is changed on Google." }) : null])])]);
+      if (!g) {
+        if (found) list = h("ul", { class: "swi-found" }, found.length ? found.map(function (p) {
+          return h("li", {}, [h("div", {}, [h("b", { text: p.name }), h("small", { text: p.address })]),
+            h("button", { class: "swi-btn quiet sm", type: "button", text: "Use this", onclick: function () { found = null; send("/google-link", { placeId: p.id, name: p.name, address: p.address }, function (d) { info.google = d.info.google; google = d.google; draw(); }); } })]);
+        }) : [h("li", { text: "Google found no business by that name. Add the town." })]);
+        var q = h("input", { class: "swi-in", id: "swi-gq", type: "search", placeholder: "Business name and town", "aria-label": "Business name and town", "data-k": "gq", onkeydown: function (e) { if (e.key === "Enter") { e.preventDefault(); find(); } } });
+        var find = function () { send("/google-find", { q: q.value }, function (d) { found = d.places; draw(); }); };
+        return h("section", { class: "swi-card swi-g", "aria-label": "Google listing" }, [
+          h("div", { class: "swi-g-id" }, [svg(ICON.google), h("div", {}, [h("b", { text: "Link their Google listing" }), h("small", { text: "To fill this page in from Google and show their Google rating. Nothing is changed on Google." })])]),
+          h("div", { class: "swi-find" }, [q, h("button", { class: "swi-btn quiet", type: "button", text: "Find on Google", onclick: find })]), list]);
+      }
+      return h("section", { class: "swi-card swi-g", "aria-label": "Google listing" }, [
+        h("div", { class: "swi-g-id" }, [svg(ICON.google), h("div", {}, [h("b", { text: g.name }), h("small", { text: String(g.address || "").replace(/,\s*(USA|United States)$/, "") }), h("p", { class: "swi-lk-more", "data-glk": true })])]),
+        h("div", { class: "swi-lk-acts" }, [
+          h("button", { class: "swi-btn quiet", type: "button", "data-k": "gfill", disabled: !!busy, title: "Put Google's phone, address, hours and listing link in the boxes below, marked, to check before you save. Nothing is changed on Google.",
+            onclick: fillFromGoogle }, [svg(ICON.google), h("span", { text: busy === "google" ? "Asking Google…" : "Fill in from Google" })]),
+          h("button", { class: "swi-link", type: "button", "data-k": "gunlink", text: "Unlink", title: "Stop using this listing for Fill in from Google and the Google rating", disabled: !!busy,
+            onclick: function () { send("/google-link", { placeId: "" }, function () { delete info.google; google = null; draw(); }); } })])]);
     }
-    // One line under the week when Google's hours differ from the ones on screen. Saving here never changes Google.
+    // The rating and Maps link inside the Google card, once Google has answered.
     function drawGoogle() {
-      var line = box.querySelector("[data-google]"); if (!line) return;
-      var diff = [];
-      if (google && google.days) I.WEEK.forEach(function (d) {
-        var g = google.days[d], mine = draft.hours[d];
-        if (g && g.text) diff.push(I.DAY[d] + " is " + g.text); else if (!same(g, mine)) diff.push(I.DAY[d] + " is " + (g ? I.span(g) : "closed"));
-      });
-      var text = google && !google.days ? "Your Google listing shows no hours." : diff.length ? "Google says " + diff[0] + (diff.length > 1 ? ", and " + (diff.length - 1) + " more " + (diff.length > 2 ? "days differ" : "day differs") : "") + "." : "";
-      line.hidden = !text; if (!text) return;
-      line.replaceChildren(svg(ICON.google), h("span", {}, [h("b", { text: text }), " Saving here doesn't change Google."]),
-        h("a", { href: google.fix, target: "_blank", rel: "noopener", text: "Fix it on Google" }));
+      var more = box.querySelector("[data-glk]");
+      if (more) more.replaceChildren.apply(more, !google ? [] : [
+        typeof google.rating === "number" ? h("span", { class: "swi-rate" }, [h("span", { class: "swi-star", "aria-hidden": "true", text: "★" }),
+          google.rating.toFixed(1) + " from " + google.count + (google.count === 1 ? " review" : " reviews")]) : h("span", { text: "No Google reviews yet" }),
+        google.maps ? h("a", { href: google.maps, target: "_blank", rel: "noopener", text: "Open on Google" }) : null].filter(Boolean));
     }
     function changesList() {
       if (!info.history.length) return null;
@@ -298,10 +368,14 @@
       if (leaving && d) said = h("span", { class: "swi-note warn", role: "status", text: "You have changes that aren't saved." });
       else if (flash === "saved" || flash === "undone") said = h("span", { class: "swi-note ok", role: "status" }, [(flash === "saved" ? "Saved. " : "Put back. ") + (!admin ? "Your website shows it within a minute. " : o.live === false ? "" : "Their website shows it within a minute. "),
         flash === "saved" && info.history[0] ? h("button", { class: "swi-link", type: "button", text: "Undo", "data-k": "undo", onclick: function () { undo(info.history[0].id); } }) : null]);
+      else if (flash === "google" && filled) said = h("span", { class: "swi-note ok", role: "status" }, [
+        filled.got.length ? "From Google: " + words(filled.got) + ". The marked boxes changed. Check them, then Save. " : "Everything already matches Google. ",
+        filled.odd.length ? "Left as they were: " + words(filled.odd) + ", which these boxes can't hold. " : "",
+        filled.got.length ? h("button", { class: "swi-link", type: "button", text: "Put back", "data-k": "putback", title: "Put the boxes back as they were before Fill in from Google", onclick: putBack }) : null]);
       else if (flash) said = h("span", { class: "swi-note bad", role: "alert", text: flash });
       else said = h("span", { class: "swi-note", text: d ? "Nothing changes until you save. You can undo it after." : "No changes to save." });
       return h("div", { class: "swi-save" }, [
-        h("button", { class: "swi-btn", type: "button", "data-k": "save", disabled: busy || !d, text: busy ? "Saving…" : "Save", onclick: save }),
+        h("button", { class: "swi-btn", type: "button", "data-k": "save", disabled: !!busy || !d, text: busy && busy !== "google" ? "Saving…" : "Save", onclick: save }),
         leaving && d ? h("button", { class: "swi-btn quiet", type: "button", "data-k": "leave", text: "Leave without saving", onclick: function () { start(info); close(); } }) : null,
         said]);
     }
@@ -309,13 +383,12 @@
       var kids = [];
       if (has("hours")) {
         var s = info.hours ? I.status(info) : null;
-        if (admin) kids.push(h("h2", { class: "swi-part", text: "Hours" }));
+        if (admin) kids.push(googleCard(), h("div", { class: "swi-parthead" }, [h("h2", { class: "swi-part", text: "Hours" }), zonePick()]));
         if (s) kids.push(h("p", { class: "swi-pill " + (s.open ? "open" : "shut") }, [h("i"), (admin ? "Their" : "Your") + " website says: " + s.short]));
         kids.push(h("div", { class: "swi-cols" }, [weekCard(), specialCard()]));
       }
-      if (has("contact")) kids.push(contactCard());
-      if (has("social")) kids.push(socialCard());
-      if (admin) kids.push(setupCard());
+      if (admin) kids.push(h("h2", { class: "swi-part", text: "Contact and social pages" }), h("div", { class: "swi-cols even" }, [contactCard(), socialCard()]));
+      else { if (has("contact")) kids.push(contactCard()); if (has("social")) kids.push(socialCard()); }
       kids.push(saveBar(), changesList());
       box.replaceChildren.apply(box, kids.filter(Boolean));
       drawGoogle();
@@ -330,7 +403,6 @@
     function touched() {
       flash = "";
       var bar = box.querySelector(".swi-save"); if (bar) bar.replaceWith(saveBar());
-      drawGoogle();
     }
     var close = function () {};
     start(o.info); draw(); askGoogle();

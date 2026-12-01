@@ -1,6 +1,7 @@
 {
-  "version": "V7.26",
+  "version": "V7.27",
   "changes": [
+    { "version": "V7.27", "date": "2026-12-01", "note": "Client Portal: Contact info and Your social pages are now a tidy list you type straight into, like the one on Website info: each social page with its own logo, a check when its link is there and an Example tag when it isn't. The hours page no longer shows a line about Google's hours. Nothing changes on this website." },
     { "version": "V7.26", "date": "2026-11-30", "note": "Edit mode works again: tapping Add a note and then the spot on your website opens the note to type in. Since the Client Portal got its pages, placing a note stopped with an error and no note opened. Nothing else changes." },
     { "version": "V7.25", "date": "2026-11-30", "note": "Client Portal: you can put the side menu in your own order. Drag a page up or down (or Alt+Up and Alt+Down on the keyboard); it stays that way on this device, and Usual order puts it back. The usual order is Home, Website info, Requests, then the rest. The description you see when you point at a menu item now sits beside it and always names that item. Nothing changes on this website." },
     { "version": "V7.24", "date": "2026-11-29", "note": "Client Portal: the pages are a side menu, like Stray Wolf's own admin, with Edit my website at the top and Let's talk at the bottom (a phone keeps the bar along the bottom). Home is shorter: today's date, one line on what needs you, Needs you and Website visitors, with your website beside them. Buttons are calmer, and the shop's filters are one row you swipe on a phone. Nothing changes on this website." },

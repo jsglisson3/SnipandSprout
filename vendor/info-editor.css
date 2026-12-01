@@ -31,7 +31,6 @@ html.swi-on{overflow:hidden}
 /* cards */
 .swi-cols{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start}
 .swi-card{background:var(--swi-paper);border:1px solid var(--swi-line);border-radius:16px;overflow:hidden;margin:0 0 16px}
-.swi-card.swi-pad{padding-bottom:16px}
 .swi-card h2{font:600 19px/1.3 var(--swi-head);margin:0;padding:16px 18px 2px}
 .swi-part{font:600 19px/1.3 var(--swi-head);margin:0 0 10px}
 .swi-hint{color:var(--swi-muted);font-size:14px;margin:0;padding:0 18px 12px}
@@ -59,12 +58,6 @@ html.swi-on{overflow:hidden}
 .swi-closed{color:var(--swi-muted)}
 .swi-err{grid-column:1/-1;margin:2px 0 4px;color:var(--swi-bad);font-size:14px}
 
-/* Google's hours, when they differ */
-.swi-google{display:flex;align-items:center;gap:10px;padding:12px 18px;border-top:1px solid var(--swi-line);font-size:14px;color:var(--swi-muted)}
-.swi-google svg{width:18px;height:18px;flex:none}
-.swi-google b{color:var(--swi-ink);font-weight:500}
-.swi-google a{display:inline-flex;align-items:center;min-height:44px;margin-left:auto;color:var(--swi-accent-dk);white-space:nowrap}
-
 /* holidays and special days */
 .swi-sp{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:0 6px;padding:9px 8px 9px 18px;border-top:1px solid var(--swi-line)}
 .swi-what b{display:block;font-weight:500}
@@ -78,23 +71,70 @@ html.swi-on{overflow:hidden}
 .swi-add{padding:12px 18px 16px;border-top:1px solid var(--swi-line)}
 .swi-add p{margin:0 0 8px;font-size:14px;color:var(--swi-muted)}
 .swi-chips{display:flex;flex-wrap:wrap;gap:8px}
-.swi-card.swi-pad>.swi-chips{padding:0 18px}
 .swi-chip{min-height:44px;padding:8px 14px;border:1px solid var(--swi-edge);border-radius:99px;background:#fff;color:var(--swi-ink);font:inherit;font-size:14px;cursor:pointer}
 .swi-chip:hover{background:var(--swi-soft)}
 .swi-chip.other{border-style:dashed;color:var(--swi-accent-dk)}
 
-/* contact info, social pages, set up */
-.swi-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 16px;padding:14px 18px 12px}
-.swi-f label{display:block;font-size:14px;font-weight:500;margin:0 0 4px}
-.swi-f .swi-hint,.swi-f .swi-err{padding:0;margin:4px 0 0}
-.swi-soc{display:grid;gap:6px;align-content:start}
+/* contact info and social pages: one row per line their website has, like the portal's "On your site now" list */
+.swi-card .swi-head h2+.swi-hint{padding:0 0 12px}
+.swi-card>.swi-head{padding:0 16px 0 18px;align-items:center}
+.swi-card>.swi-head h2{padding:16px 0 2px}
+.swi-table{border-top:1px solid var(--swi-line)}
+.swi-tr{display:grid;grid-template-columns:132px 18px minmax(0,1fr);align-items:center;gap:0 10px;min-height:52px;padding:4px 14px 4px 18px}
+.swi-tr+.swi-tr{border-top:1px solid var(--swi-line)}
+.swi-tr label{grid-column:1/3;display:inline-flex;align-items:center;gap:9px;color:var(--swi-muted);font-size:15px}
+.swi-table:not(.soc) .swi-tr label{grid-column:1/3}
+.swi-table.soc .swi-tr label{grid-column:1}
+.swi-tr>svg{grid-column:2;width:16px;height:16px;color:var(--swi-go)}
+.swi-tr:has(.swi-cell:placeholder-shown)>svg{visibility:hidden}
+.swi-logo{width:20px;height:20px;flex:none}
+.swi-cellw{grid-column:3;min-width:0}
+.swi-cellw{position:relative;display:block}
+.swi-cell{display:block;width:100%;min-height:42px;margin-left:-11px;width:calc(100% + 11px);padding:8px 10px;font:inherit;color:var(--swi-ink);background:transparent;border:1px solid transparent;border-radius:10px;text-overflow:ellipsis;transition:border-color .12s,background .12s}
+.swi-cell::placeholder{color:#8a8378}
+.swi-tr:hover .swi-cell{border-color:var(--swi-line);background:#fff}
+.swi-cell:focus{border-color:var(--swi-edge);background:#fff;outline:none;box-shadow:0 0 0 3px rgba(26,95,180,.18)}
+.swi-cell[aria-invalid=true]{border-color:var(--swi-bad);box-shadow:0 0 0 1px var(--swi-bad)}
+.swi-eg{font-style:normal;font-size:12.5px;color:var(--swi-muted);border:1px solid var(--swi-line);border-radius:99px;padding:1px 9px;background:#fff}
+.swi-eg{position:absolute;right:8px;top:50%;transform:translateY(-50%);pointer-events:none;display:none}
+.swi-cell:placeholder-shown+.swi-eg{display:inline-block}
+.swi-cell:focus+.swi-eg{display:none}
+.swi-tr .swi-err{grid-column:3;margin:0 0 6px}
+.swi-tr.lit{background:#fff7ec}
+.swi-cell.lit{border-color:var(--swi-accent);background:#fff}
+.swi-btn.sm{min-height:40px;padding:6px 16px;font-size:14px}
+
+/* the admin's Google listing, first on the page */
+.swi-g{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 20px;padding:14px 18px}
+.swi-g-id{display:flex;gap:12px;align-items:flex-start;min-width:0}
+.swi-g-id>svg{width:22px;height:22px;flex:none;margin-top:2px}
+.swi-g-id b{display:block;font-weight:500}
+.swi-g-id small{display:block;color:var(--swi-muted);font-size:14px}
+.swi-g .swi-find{flex:1 1 360px;max-width:520px}
+.swi-g .swi-found{flex-basis:100%}
 .swi-find{display:flex;gap:8px}
-.swi-found{list-style:none;margin:8px 0 0;padding:0;border:1px solid var(--swi-line);border-radius:10px}
-.swi-found li,.swi-linked{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px}
+.swi-found{list-style:none;margin:0;padding:0;border:1px solid var(--swi-line);border-radius:10px}
+.swi-found li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px}
 .swi-found li+li{border-top:1px solid var(--swi-line)}
-.swi-found small,.swi-linked small{display:block;color:var(--swi-muted);font-size:14px}
-.swi-found b,.swi-linked b{font-weight:500}
-.swi-linked{border:1px solid var(--swi-line);border-radius:10px}
+.swi-found small{display:block;color:var(--swi-muted);font-size:14px}
+.swi-found b{font-weight:500}
+.swi-lk-more{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;margin:2px 0 0;font-size:14px;color:var(--swi-muted)}
+.swi-lk-more:empty{display:none}
+.swi-lk-more a{display:inline-flex;align-items:center;min-height:32px;color:var(--swi-accent-dk)}
+.swi-rate{display:inline-flex;align-items:center;gap:4px;color:var(--swi-ink)}
+.swi-star{color:#b7791f;font-size:15px}
+.swi-lk-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.swi-lk-acts .swi-btn{display:inline-flex;align-items:center;gap:8px}
+.swi-lk-acts .swi-btn svg{width:18px;height:18px}
+
+/* the admin's part headings, the time zone beside Hours */
+.swi-parthead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 10px}
+.swi-parthead .swi-part{margin:0}
+.swi-tz{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--swi-muted)}
+.swi-tz .swi-in{width:auto;min-height:40px;padding:6px 10px}
+.swi-cols.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+/* boxes Fill in from Google changed, until saved or put back */
+.swi-row.lit{background:#fff7ec}
 
 /* save */
 .swi-save{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin:2px 0 14px}
@@ -120,11 +160,25 @@ html.swi-on{overflow:hidden}
 .swi.admin{--swi-head:inherit;font-size:15px}
 .swi.admin .swi-card h2,.swi.admin .swi-part{font-size:16px;font-weight:500}
 .swi.admin .swi-btn{font-weight:500}
+.swi.admin .swi-part{margin-top:6px}
+/* the save bar stays in sight at the foot of the window while there is something to save */
+.swi.admin .swi-save{position:sticky;bottom:0;z-index:2;margin:4px -12px 14px;padding:10px 12px;background:rgba(247,244,239,.94);backdrop-filter:blur(6px);border-radius:14px}
+@media (max-width:1180px){.swi-cols.even{grid-template-columns:1fr}}
 
 @media (max-width:760px){
   .swi-wrap{padding:14px 14px 40px}
   .swi h1{font-size:26px}
-  .swi-cols{grid-template-columns:1fr}
+  .swi-cols,.swi-cols.even{grid-template-columns:1fr}
+  .swi-card>.swi-head{padding:0 12px 0 14px;flex-direction:row;align-items:center}
+  .swi-card>.swi-head h2{padding:14px 0 2px}
+  .swi-tr{grid-template-columns:18px minmax(0,1fr);padding:8px 12px 8px 14px;gap:0 8px}
+  .swi-tr label,.swi-table.soc .swi-tr label,.swi-table:not(.soc) .swi-tr label{grid-column:1/-1;font-size:14px}
+  .swi-tr>svg{grid-column:1}
+  .swi-cellw,.swi-tr .swi-err{grid-column:2}
+  .swi-table:not(.soc) .swi-cellw,.swi-table:not(.soc) .swi-tr .swi-err{grid-column:1/-1}
+  .swi-cell{margin-left:0;width:100%;border-color:var(--swi-line);background:#fff}
+  .swi-g{padding:14px}
+  .swi-parthead{flex-wrap:wrap}
   .swi-card h2{padding:14px 14px 2px}
   .swi-hint{padding:0 14px 10px}
   .swi-head{flex-direction:column;gap:0}
@@ -133,12 +187,7 @@ html.swi-on{overflow:hidden}
   .swi-row .swi-times{grid-column:1/-1;padding-bottom:4px}
   .swi-t{flex:1;width:auto;min-width:0;padding:8px}
   .swi-sp{padding-left:14px}
-  .swi-add,.swi-google{padding-left:14px;padding-right:14px}
-  .swi-google{flex-wrap:wrap}
-  .swi-google span{flex:1}
-  .swi-google a{margin:-8px 0 -8px 28px;width:100%}
-  .swi-fields{padding:12px 14px 10px}
-  .swi-card.swi-pad>.swi-chips{padding:0 14px}
+  .swi-add{padding-left:14px;padding-right:14px}
   .swi-save .swi-btn:not(.quiet){width:100%}
   .swi-find{flex-direction:column}
 }

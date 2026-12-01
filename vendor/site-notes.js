@@ -2719,7 +2719,7 @@
   // is what their website shows, within a minute; nothing goes to Stray Wolf as a request. info.js (the hours logic
   // the website itself uses), info-editor.js and info-editor.css sit next to this file. Until they have loaded, and
   // on SW Core before 2.5, the boxes stay note boxes.
-  var INFO_FILES = "1";   // bump with every change to info.js, info-editor.js or info-editor.css
+  var INFO_FILES = "2";   // bump with every change to info.js, info-editor.js or info-editor.css
   var infoNow = null, infoDemo = null;
   function infoBox(part) { return MODE === "hub" ? document.querySelector('[data-info="' + part + '"]') : null; }
   // "Email=a@b.com|Phone=555" (data-note-now) or "Email|Phone=For example..." (data-note-fields) as {Email: "a@b.com"}.
