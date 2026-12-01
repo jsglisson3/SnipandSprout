@@ -774,33 +774,43 @@
     "  .pp-h h1{font-size:37px}.pp-h h2{font-size:28px}.pp-h p,.pp-t span,.pp-back,.pp-link,.pp-wait{font-size:17.5px}.pp-t b{font-size:18.5px}.pp-row{min-height:76px;padding:16px 22px}.pp-btn{min-height:46px;font-size:16.5px}}",
     // Home ([data-home]): a few numbers, what needs them, then a short look at each page of theirs
     ".hm > * + *{margin-top:36px}.hm > :first-child{margin-top:24px}",
-    // the numbers: one tile each, side by side in one card; a tile that opens a page is a link
-    ".hn{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}",
+    // the numbers: a heading with the span picker, then one tile each, side by side in one card
+    ".hn{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:opacity .15s}.hn.busy{opacity:.55}",
     ".hn-ts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}",
-    ".hn-t{display:grid;grid-template-rows:auto auto 1fr;gap:10px;min-width:0;padding:18px 22px 16px;color:inherit;text-decoration:none}.hn-t + .hn-t{border-left:1px solid var(--line)}",
+    ".hn-t{display:grid;grid-template-rows:auto auto 1fr;gap:14px;min-width:0;padding:20px 22px 16px;color:inherit;text-decoration:none}.hn-t + .hn-t{border-left:1px solid var(--line)}",
     "a.hn-t:hover{background:#faf8f5}a.hn-t:focus-visible{outline:3px solid var(--accent-hi);outline-offset:-3px}",
-    ".hn-k{display:flex;align-items:center;gap:8px;font-size:14.5px;line-height:1.2;color:var(--muted)}",
-    ".hn-k .ic{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}",
-    ".hn-v{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:32px}",
-    ".hn-v b{font:700 30px/1 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}.hn-v b.wait{color:#b5aea3}",
-    // beside a number: the change from the weeks before (a small arrow, green or red), or what is new
-    ".hn-tag{display:inline-flex;align-items:baseline;gap:5px;padding:2px 8px;border-radius:7px;font-size:13px;font-weight:600;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums}",
-    ".hn-tag.up{color:#276a40;background:#e8f1e3}.hn-tag.down{color:#a8321c;background:#fbebe5}.hn-tag.new{color:var(--accent-text);background:var(--accent-soft)}",
+    // a tile's name: its picture in a soft square, then the name and one line on what it counts
+    ".hn-k{display:flex;align-items:center;gap:12px;min-width:0}.hn-k > span:last-child{display:grid;gap:2px;min-width:0}",
+    ".hn-k b{font-size:15.5px;font-weight:600;line-height:1.25;color:var(--ink)}.hn-k b + span{font-size:13.5px;line-height:1.35;color:var(--muted)}",
+    ".hn-ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:var(--accent-soft);color:var(--accent-text)}.hn-ic.sage{background:var(--sage-soft);color:#44563a}.hn-ic.stone{background:var(--stone);color:var(--ink)}",
+    ".hn-ic .ic{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}",
+    ".hn-v{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:36px}",
+    ".hn-v b{font:700 36px/1 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;letter-spacing:-.01em;color:var(--ink);font-variant-numeric:tabular-nums}.hn-v b.wait{color:#b5aea3}",
+    // beside a number: the change from the span before (a small arrow, green or red)
+    ".hn-tag{display:inline-flex;align-items:baseline;gap:5px;padding:3px 9px;border-radius:999px;font-size:13px;font-weight:600;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums}",
+    ".hn-tag.up{color:#276a40;background:#e8f1e3}.hn-tag.down{color:#a8321c;background:#fbebe5}",
     ".hn-tag.up::before,.hn-tag.down::before{content:\"\";flex:none;border-style:solid;transform:translateY(-1px)}",
     ".hn-tag.up::before{border-width:0 4px 6px;border-color:transparent transparent currentColor}.hn-tag.down::before{border-width:6px 4px 0;border-color:currentColor transparent transparent}",
-    // under a number: its last four weeks as small columns (the last 7 days in orange), or one line of words
-    ".hn-bars{display:flex;align-items:flex-end;gap:3px;height:28px;align-self:end}",
-    ".hn-b{flex:0 1 18px;display:flex;align-items:flex-end;height:100%}.hn-b i{display:block;width:100%;min-height:3px;border-radius:3px 3px 0 0;background:#99938a}.hn-b.hot i{background:var(--accent)}",
-    ".hn-s{align-self:end;font-size:13.5px;line-height:1.35;color:var(--muted)}",
-    ".hn-f{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 16px;margin:0;padding:9px 22px 10px;border-top:1px solid var(--line);background:#fcfbf9;font-size:12.5px;line-height:1.4;color:var(--soft)}",
-    ".hn-f .ga{display:inline-flex;align-items:center;gap:7px}.hn-f svg{flex:none;width:13px;height:13px}",
+    // under a number: its chart. A column is its number, its bar on a faint line, and its date; the newest is orange.
+    ".hn-ch{display:flex;align-items:stretch;gap:6px;height:96px;align-self:end}.hn-ch.many{gap:3px}",
+    ".hn-c{flex:1 1 0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:5px;min-width:0;text-align:center}",
+    ".hn-cv{font-size:12.5px;line-height:1.2;color:var(--muted);font-variant-numeric:tabular-nums}.hn-c.hot .hn-cv{font-weight:700;color:var(--accent-text)}.hn-ch.many .hn-cv{display:none}.hn-ch.many .hn-c{grid-template-rows:minmax(0,1fr) auto}",
+    ".hn-cb{display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--line)}.hn-cb i{display:block;width:100%;max-width:34px;min-height:3px;border-radius:6px 6px 0 0;background:#d3ccc1}.hn-ch.many .hn-cb i{background:#99938a;border-radius:3px 3px 0 0}",
+    ".hn-c.hot .hn-cb i,.hn-ch.many .hn-c.hot .hn-cb i{background:var(--accent)}.hn-c:hover .hn-cb i{background:#99938a}.hn-c.hot:hover .hn-cb i{background:var(--accent-text)}",
+    ".hn-cl{min-height:15px;font-size:12px;line-height:1.25;color:var(--soft);white-space:nowrap}.hn-c.hot .hn-cl{color:var(--ink);font-weight:600}.hn-ch.many .hn-cl{display:flex;width:0;overflow:visible}.hn-ch.many .hn-c:last-child .hn-cl{justify-self:end;justify-content:flex-end}",
+    ".hn-f{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 16px;margin:0;padding:10px 22px 11px;border-top:1px solid var(--line);background:#fcfbf9;font-size:13px;line-height:1.4;color:var(--soft)}",
+    ".hn-f .ga{display:inline-flex;align-items:center;gap:8px}.hn-f svg{flex:none;width:15px;height:15px}",
     ".hn-f .sample{flex:none;font:400 12.5px/1 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;color:var(--accent-text);border:1px solid var(--accent-soft);border-radius:999px;padding:4px 9px}",
+    // the span picker: "Last", then one button a span; the one showing is the white one
+    ".hn-pick{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:11px;background:var(--stone)}.hn-pick > span{padding:0 8px 0 9px;font-size:13.5px;color:var(--muted)}",
+    ".hn-pick button{min-height:30px;padding:0 12px;border:0;border-radius:8px;background:none;font:500 14px/1 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;color:var(--muted);cursor:pointer}",
+    ".hn-pick button:hover{color:var(--ink)}.hn-pick button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(36,34,31,.14)}.hn-pick button:focus-visible{outline:3px solid var(--accent-hi);outline-offset:1px}",
     // a part of Home: its heading with a link to all of it, then one card. Cards sit two across; .wide takes the row.
     ".hg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 24px}",
     ".hc{display:flex;flex-direction:column;min-width:0}.hc.wide{grid-column:1/-1}",
     ".hc-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 12px}",
     ".hc-h h2{display:flex;align-items:center;gap:10px;margin:0;font:700 21px/1.2 var(--slab);letter-spacing:-.005em}",
-    ".hc-go{display:inline-flex;align-items:center;gap:3px;min-height:24px;border-radius:6px;font-size:14.5px;font-weight:600;line-height:1.2;color:var(--accent-text);text-decoration:none;white-space:nowrap}",
+    ".hc-go{display:inline-flex;align-items:center;gap:5px;min-height:24px;border-radius:6px;font-size:14.5px;font-weight:600;line-height:1.2;color:var(--accent-text);text-decoration:none;white-space:nowrap}",
     ".hc-go:hover span{text-decoration:underline;text-underline-offset:3px}",
     ".hc-go .ic,.hw-visit .ic{flex:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}",
     ".hc-card{flex:1;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}",
@@ -824,7 +834,9 @@
     ".hw-shot img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:top}",
     ".hw-visit{display:inline-flex;align-items:center;gap:6px;min-height:24px;margin-top:8px;border-radius:6px;font-size:14.5px;font-weight:600;line-height:1.2;color:var(--accent-text);text-decoration:none}",
     ".hw-visit:hover span{text-decoration:underline;text-underline-offset:3px}",
-    ".hw-k{margin:2px 0 10px;font:500 12px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}",
+    ".hw-k{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin:0 0 8px;font:500 12px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}",
+    ".hw-edit{display:inline-flex;align-items:center;gap:5px;min-height:24px;border-radius:6px;font:600 13px/1 system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;letter-spacing:0;text-transform:none;color:var(--accent-text);text-decoration:none}",
+    ".hw-edit:hover > span{text-decoration:underline;text-underline-offset:3px}.hw-edit .ic{flex:none;width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}",
     ".hw-open{display:flex;align-items:baseline;gap:12px;margin:0 0 12px;font-size:15px;line-height:1.45;color:var(--muted)}",
     ".hw-open b{margin-right:8px;font:700 19px/1.2 var(--slab);color:var(--ink)}.hw-open span span{display:inline-block}",   // "opens tomorrow at 9 AM" wraps as one piece
     ".hw-open i{flex:none;width:10px;height:10px;margin-left:4px;border-radius:50%;background:var(--sage);box-shadow:0 0 0 4px var(--sage-soft)}.hw-open.shut i{background:#99938a;box-shadow:0 0 0 4px var(--stone)}",
@@ -842,15 +854,15 @@
     // running the full width, the shop's card is one strip: the three numbers, what's wrong, the last change
     "@media (min-width:1101px){.hc.wide .hs-in{flex-direction:row;align-items:center;gap:8px 28px;padding:18px}.hc.wide .hs{flex:none;padding:0}.hc.wide .hs-warn{margin:0}.hc.wide .hs-foot{margin:0 0 0 auto;padding:0;border:0;white-space:nowrap}}",
     // narrower: the numbers two across, the cards one under the other, Your website's parts stacked
-    "@media (max-width:1100px){.hn-ts{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}.hn-t:nth-child(odd){border-left:0}.hn-t:nth-child(n+3){border-top:1px solid var(--line)}.hn-t:last-child:nth-child(odd){grid-column:1/-1}",
+    "@media (max-width:1100px){.hn-t{padding:18px 16px 14px}.hn-ch{gap:6px}.hn-ch.many{gap:3px}",
     "  .hg{grid-template-columns:minmax(0,1fr)}.hw{flex-wrap:wrap}.hw-site{width:220px}.hw-col{flex-basis:200px}}",
     "@media (max-width:560px){.hm > * + *{margin-top:30px}.hm > :first-child{margin-top:20px}.hg{gap:30px}.hc-h h2{font-size:20px}",
-    "  .hn-t{padding:14px 16px}.hn-v b{font-size:26px}.hn-f{padding:9px 16px 10px}",
+    "  .hn-ts{grid-auto-flow:row;grid-auto-columns:auto}.hn-t{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;gap:12px 14px;padding:16px}.hn-t + .hn-t{border-left:0;border-top:1px solid var(--line)}.hn-v{justify-content:flex-end;flex-direction:column;align-items:flex-end;gap:4px}.hn-v b{font-size:30px}.hn-ch{grid-column:1/-1;height:88px}.hn-f{padding:10px 16px 11px}.hc-h{flex-wrap:wrap}.hn-pick button{padding:0 10px}",
     "  .hl-row{grid-template-columns:minmax(0,1fr);padding:12px 16px}.hl-row b,.hl-m{white-space:normal}.hl-end{grid-column:1;grid-row:auto;justify-self:start;margin-top:3px}",
     "  .hw{padding:16px}.hw-site{width:100%}.hw-col{flex-basis:100%}.hs{gap:10px 32px;padding:16px 16px 14px}.hs-warn{margin:0 16px 14px}.hs-foot,.hl-none{padding-left:16px;padding-right:16px}}",
-    "@media (min-width:1800px){.hn-v b{font-size:34px}.hn-k,.hc-go,.hw-visit{font-size:15.5px}.hn-tag,.hn-f,.hn-f .sample,.hw-k{font-size:13.5px}.hn-s,.hl-m,.hl-end,.hs-foot{font-size:14.5px}.hn-bars{height:32px}.hw-soc a{font-size:15.5px}",
+    "@media (min-width:1800px){.hn-v b{font-size:40px}.hn-k b{font-size:16.5px}.hn-k b + span,.hl-m,.hl-end,.hs-foot{font-size:14.5px}.hc-go,.hw-visit{font-size:15.5px}.hn-tag,.hn-f,.hn-f .sample,.hw-k,.hn-cv,.hn-cl{font-size:13.5px}.hn-ch{height:118px}.hn-pick button{font-size:15px;min-height:32px}.hw-soc a{font-size:15.5px}",
     "  .hc-h h2{font-size:23px}.hl-row b{font-size:16.5px}.hl-row{min-height:72px}.hw-site{width:270px}.hw-facts,.hw-open,.hl-none{font-size:16px}.hw-open b{font-size:20.5px}.hs b{font-size:29px}.hs span,.hs-warn{font-size:15px}}",
-    "@media (min-width:2400px){.hn-v b{font-size:38px}.hn-k,.hc-go,.hw-visit{font-size:17px}.hn-tag,.hn-f,.hn-f .sample,.hw-k{font-size:14.5px}.hn-s,.hl-m,.hl-end,.hs-foot{font-size:15.5px}.hn-bars{height:36px}.hw-soc a{font-size:17px;min-height:40px}.hn-t{padding:22px 26px 20px}",
+    "@media (min-width:2400px){.hn-v b{font-size:46px}.hn-k b{font-size:18px}.hn-k b + span,.hl-m,.hl-end,.hs-foot{font-size:15.5px}.hc-go,.hw-visit{font-size:17px}.hn-tag,.hn-f,.hn-f .sample,.hw-k,.hn-cv,.hn-cl{font-size:14.5px}.hn-ch{height:132px}.hn-ic{width:46px;height:46px}.hn-ic .ic{width:22px;height:22px}.hn-pick button{font-size:16px;min-height:36px;padding:0 15px}.hw-soc a{font-size:17px;min-height:40px}.hn-t{padding:22px 26px 20px}",
     "  .hc-h h2{font-size:26px}.hl-row b{font-size:18px}.hl-row{min-height:80px;padding:14px 22px}.hw{padding:22px;gap:18px 40px}.hw-site{width:310px}.hw-facts,.hw-open,.hl-none{font-size:17.5px}.hw-open b{font-size:22px}",
     "  .hs b{font-size:32px}.hs span,.hs-warn{font-size:16px}.hl-none{padding:22px}}",
     // a social site's logo before its name ([data-brand])
@@ -2075,8 +2087,8 @@
     return c.toDataURL("image/jpeg", .8);
   }
 
-  // Home's visitor numbers, from Google Analytics: SW Core asks Google and sends the last 28 days back, each number
-  // with the 28 days before it and its days one by one. The words are the admin's Analytics page's, so the client
+  // Home's visitor numbers, from Google Analytics: SW Core asks Google and sends the span asked for back (the last
+  // 4 weeks unless they pick another), each number with the same span before it and its days one by one. The words are the admin's Analytics page's, so the client
   // and Stray Wolf read the same thing. With none (no property saved for this site) Home shows no numbers. Whether
   // any came is remembered on this device ("stats"), so next time their place is held while the answer is on its way.
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -2088,18 +2100,32 @@
       .forEach(function (part) { var e = document.createElementNS(ns, part[0]), k; for (k in part[1]) e.setAttribute(k, part[1][k]); s.appendChild(e); });
     return s;
   }
-  var stats = null, statsDue = false;   // the numbers; whether the service has answered
-  function loadStats() {
+  // How far back the numbers go. They pick; the pick is remembered on this device ("statsDays"). SW Core says which
+  // spans it can answer (ranges); one that can't (an older SW Core) sends the last 4 weeks and Home shows no picker.
+  var STAT_SPANS = [[7, "7 days"], [28, "4 weeks"], [91, "3 months"]];
+  var WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  var stats = null, statsDue = false, statsBusy = false, statsDays = Number(lsGet("statsDays")) || 28;   // the numbers; answered yet; a new span on its way; the span asked for
+  // The demo's numbers: a small made-up website, a little busier each month and at weekends.
+  function demoStats(days) {
+    var day = function (i) { return { v: 2 + (i * 7) % 4 + (i % 7 > 4 ? 2 : 0) + Math.floor(i / 45), c: i % 5 === 2 || i % 11 === 7 ? 1 : 0, l: i % 9 === 4 ? 1 : 0 }; };
+    var all = [], i, sum = function (list, k) { return list.reduce(function (a, x) { return a + x[k]; }, 0); };
+    for (i = 182 - days * 2; i < 182; i++) all.push(day(i));
+    var prev = all.slice(0, days), now = all.slice(days), col = function (k) { return now.map(function (x) { return x[k]; }); };
+    return { ok: true, sample: true, days: days, ranges: STAT_SPANS.map(function (r) { return r[0]; }), source: "Google",
+      visitors: Math.round(sum(now, "v") * 0.9), visitorsPrev: Math.round(sum(prev, "v") * 0.9), calls: sum(now, "c"), callsPrev: sum(prev, "c"), leads: sum(now, "l"), leadsPrev: sum(prev, "l"),
+      daily: { start: new Date(Date.now() - days * 864e5).toISOString().slice(0, 10), visitors: col("v"), calls: col("c"), leads: col("l") } };
+  }
+  // Ask for the numbers. With days: they picked another span, so what shows stays (dimmed) until the new ones come.
+  function loadStats(days) {
     if (!document.querySelector("[data-home]")) return;
-    var got = DEMO ? Promise.resolve({ ok: true, sample: true, days: 28, visitors: 109, visitorsPrev: 91, visitorsChange: 20, calls: 8, callsPrev: 4, callsChange: 100,
-                                       leads: 3, leadsPrev: 0, leadsChange: 0, source: "Google", daily: { start: new Date(Date.now() - 28 * 864e5).toISOString().slice(0, 10),
-                                         visitors: [3, 3, 3, 3, 5, 2, 3, 3, 4, 4, 3, 5, 2, 4, 4, 4, 4, 4, 6, 2, 4, 5, 5, 5, 4, 7, 3, 5],
-                                         calls: [0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0],
-                                         leads: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0] } })
-                   : api("/api/stats", { token: getToken(), body: { site: SITE } });
+    if (days) { statsDays = days; lsSet("statsDays", days === 28 ? null : String(days)); statsBusy = true; drawHome(); }
+    var want = statsDays;
+    var got = DEMO ? Promise.resolve(demoStats(want)) : api("/api/stats", { token: getToken(), body: { site: SITE, days: want } });
     got.then(function (d) {
-      statsDue = true;
-      stats = d && d.ok && d.visitors != null ? d : null;
+      if (want !== statsDays) return;   // they picked again meanwhile; that answer is on its way
+      var good = d && d.ok && d.visitors != null;
+      statsDue = true; statsBusy = false;
+      if (good || !days) stats = good ? d : null;   // a span that didn't come keeps the numbers that were showing
       lsSet("stats", stats ? "1" : null);
       drawHome();
     });
@@ -2391,24 +2417,26 @@
   function homeCard(title, go, body, wide) {
     return h("section", { class: "hc" + (wide ? " wide" : ""), "aria-label": title }, [h("div", { class: "hc-h" }, [h("h2", { text: title }), go]), h("div", { class: "hc-card" }, body)]);
   }
-  function homeGo(text, page) { return h("a", { class: "hc-go", href: "#" + page.id, title: page.getAttribute("data-page-about") || "Open " + pageLabel(page) }, [h("span", { text: text }), icon("chev")]); }
+  // The link in a card's heading. pic "pencil": this is where they change it (tip says what); else it opens the page.
+  function homeGo(text, page, tip, pic) {
+    return h("a", { class: "hc-go", href: "#" + page.id, title: tip || page.getAttribute("data-page-about") || "Open " + pageLabel(page) }, [pic ? icon(pic) : null, h("span", { text: text }), pic ? null : icon("chev")]);
+  }
   // In a card whose page hasn't answered yet (or couldn't be reached).
   function homeWait(kind) { return h("p", { class: "hl-none", role: "status", text: asked[kind] < 0 ? "This didn't load. Check your internet, then reload this page." : "Loading…" }); }
-  // The numbers at the top: visitors, phone calls and form messages over the last 4 weeks (Google Analytics), each
-  // with its change from the 4 weeks before and a column per week, then their open requests. Phone calls and Form
-  // messages are left out for a website that has neither. No visitor numbers: no card.
+  // The numbers at the top, from Google Analytics: visitors, phone calls and form messages, each with one plain
+  // line on what it counts, its change from the span before, and a small chart (a column a day for 7 days, a column
+  // a week for longer). They pick the span (STAT_SPANS). Phone calls and Form messages are left out for a website
+  // that has neither. No visitor numbers: no card.
   function homeNumbers() {
     var d = stats, held = !statsDue && lsGet("stats") === "1";
     if (!d && !held) return null;
     var num = function (v) { return (Number(v) || 0).toLocaleString("en-US"); };
-    // say the period in plain words: 28 days = "4 weeks"
-    var days = (d && d.days) || 28, span = days % 7 === 0 ? (days / 7) + " weeks" : days + " days";
-    // the days themselves, when they make whole weeks: they draw the columns
+    var days = (d && d.days) || 28, span = (STAT_SPANS.filter(function (r) { return r[0] === days; })[0] || [0, days + " days"])[1];
     var start = d && d.daily && d.daily.start ? new Date(d.daily.start + "T00:00:00Z") : null;
     if (start && isNaN(start)) start = null;
-    var daily = start && days % 7 === 0 && Array.isArray(d.daily.visitors) && d.daily.visitors.length === days ? d.daily : null;
+    var daily = start && Array.isArray(d.daily.visitors) && d.daily.visitors.length === days ? d.daily : null;
     var dayAt = function (i) { return new Date(start.getTime() + i * 864e5); };
-    // nothing at all from the weeks before (tracking is new): no arrows, and the foot says why
+    // nothing at all from the span before (tracking is new): no arrows, and the foot says why
     var fresh = !!d && [d.visitorsPrev, d.callsPrev, d.leadsPrev].every(function (x) { return x === 0; }), arrows = false;
     var change = function (now, prev) {
       if (fresh || typeof prev !== "number" || now === prev) return null;
@@ -2416,45 +2444,46 @@
       arrows = true;
       return h("span", { class: "hn-tag " + (more ? "up" : "down"), title: by + (more ? " more than the " : " fewer than the ") + span + " before" }, [by, h("span", { class: "pp-vh", text: more ? " more than before" : " fewer than before" })]);
     };
-    // One number's days as a small column per week, the last 7 days in orange. A column shows its dates on hover,
-    // and the label says the whole chart in words for a screen reader.
-    var weeks = function (vals, word) {
-      var list = [], most = 1, i;
-      for (i = 0; i < days; i += 7) list.push({ from: dayAt(i), to: dayAt(i + 6), v: (vals || []).slice(i, i + 7).reduce(function (a, b) { return a + (Number(b) || 0); }, 0) });
+    // One number's days as columns: each day of 7, or each week of a longer span, the newest in orange. A column
+    // has its number above it and its date under it (a long span names every fourth week and keeps the numbers
+    // for hover), and the label says the whole chart in words for a screen reader.
+    var chart = function (vals, word) {
+      var list = [], most = 1, step = days > 7 && days % 7 === 0 ? 7 : 1, i;
+      for (i = 0; i < days; i += step) list.push({ from: dayAt(i), to: dayAt(i + step - 1), v: (vals || []).slice(i, i + step).reduce(function (a, b) { return a + (Number(b) || 0); }, 0) });
       list.forEach(function (w) { most = Math.max(most, w.v); });
-      return h("span", { class: "hn-bars", role: "img", "aria-label": "Week by week: " + list.map(function (w, k) { return num(w.v) + (k === list.length - 1 ? " in the last 7 days" : " in the week of " + shortDate(w.from)); }).join(", ") + "." },
+      var many = list.length > 7, last = list.length - 1;
+      var when = function (w) { return step === 1 ? WEEKDAY[w.from.getUTCDay()] : shortDate(w.from); };
+      return h("span", { class: "hn-ch" + (many ? " many" : ""), role: "img", "aria-label": (step === 1 ? "Day by day: " : "Week by week: ") + list.map(function (w) { return num(w.v) + (step === 1 ? " on " : " in the week of ") + shortDate(w.from); }).join(", ") + "." },
         list.map(function (w, k) {
-          return h("span", { class: "hn-b" + (k === list.length - 1 ? " hot" : ""), title: shortDate(w.from) + " – " + shortDate(w.to) + ": " + plural(w.v, word) }, [h("i", { style: "height:" + Math.round(w.v / most * 100) + "%" })]);
+          return h("span", { class: "hn-c" + (k === last ? " hot" : ""), title: (step === 1 ? shortDate(w.from) : shortDate(w.from) + " – " + shortDate(w.to)) + ": " + plural(w.v, word) }, [
+            h("span", { class: "hn-cv", text: num(w.v) }), h("span", { class: "hn-cb" }, [h("i", { style: "height:" + Math.round(w.v / most * 100) + "%" })]),
+            h("span", { class: "hn-cl", text: !many || k % 4 === 0 ? when(w) : "" })]);
         }));
     };
-    var tile = function (pic, label, about, value, beside, under, page) {
-      return h(page ? "a" : "div", { class: "hn-t", href: page ? "#" + page.id : null, title: about }, [
-        h("span", { class: "hn-k" }, [icon(pic), h("span", { text: label })]),
-        h("span", { class: "hn-v" }, [h("b", { class: value == null ? "wait" : "", text: value == null ? "–" : value }), beside]), under]);
+    var one = function (k, pic, tone, label, about, word, page, tip) {
+      return h(page ? "a" : "div", { class: "hn-t", href: page ? "#" + page.id : null, title: tip || about }, [
+        h("span", { class: "hn-k" }, [h("span", { class: "hn-ic " + tone }, [icon(pic)]), h("span", {}, [h("b", { text: label }), h("span", { text: about })])]),
+        h("span", { class: "hn-v" }, [h("b", { class: d ? "" : "wait", text: d ? num(d[k]) : "–" }), d ? change(Number(d[k]) || 0, d[k + "Prev"]) : null]),
+        daily ? chart(daily[k], word) : null]);
     };
-    var one = function (k, pic, label, about, word, beside, page) {
-      return tile(pic, label, about, d ? num(d[k]) : null, d ? beside || change(Number(d[k]) || 0, d[k + "Prev"]) : null, daily ? weeks(daily[k], word) : null, page);
-    };
-    var facts = homeFacts(), inbox = pageOfKind("messages"), requests = pageOfKind("requests"), unread = fpNew();
+    var facts = homeFacts(), inbox = pageOfKind("messages");
     if (inbox && !pageHas(inbox)) inbox = null;
-    var tiles = [one("visitors", "person", "Visitors", "Different people who opened your website", "visitor")];
+    var tiles = [one("visitors", "person", "sage", "Visitors", "People who opened your website", "visitor")];
     if (!d || d.calls || d.callsPrev || facts.contact.some(function (f) { return /phone/i.test(f[0]); }))
-      tiles.push(one("calls", "phone", "Phone calls", "Times someone tapped your phone number on your website", "phone call"));
+      tiles.push(one("calls", "phone", "", "Phone calls", "Taps on your phone number", "phone call"));
     if (!d || d.leads || d.leadsPrev || inbox)
-      tiles.push(one("leads", "mail", "Form messages", inbox ? "Times someone sent the form on your website. Open your messages." : "Times someone sent the form on your website", "form message",
-        unread ? h("span", { class: "hn-tag new", title: plural(unread, "message") + " not replied to yet", text: unread + " new" }) : null, inbox));
-    if (requests) {
-      var open = reqs.filter(function (r) { return !reqClosed(r); }).length, asks = reqs.filter(function (r) { return r.status === "question"; }).length;
-      var t = new Date(), thisMonth = function (at) { var x = new Date(at); return x.getFullYear() === t.getFullYear() && x.getMonth() === t.getMonth(); };
-      var done = reqs.filter(function (r) { return r.status === "done" && r.statusAt && thisMonth(r.statusAt); }).length, working = reqs.filter(function (r) { return r.status === "working"; }).length;
-      tiles.push(tile("list", "Open requests", "What you've asked " + TO + " for that isn't finished yet. Open your requests.", asked.requests > 0 ? num(open) : null,
-        asks ? h("span", { class: "hn-tag new", title: TO + " is waiting on your answer", text: plural(asks, "question") }) : null,
-        asked.requests > 0 ? h("span", { class: "hn-s", text: done ? done + " done this month" : working ? working + " being worked on" : open ? "Received by " + TO : "Nothing open" }) : null, requests));
-    }
-    var range = "Last " + span + (start ? " · " + shortDate(start) + " – " + shortDate(dayAt(days - 1)) : "");
-    var foot = h("p", { class: "hn-f" }, [h("span", { class: "ga" }, [gaLogo(), "Google Analytics · " + range + (fresh ? " · Nothing earlier to compare yet" : arrows ? " · Arrows compare with the " + span + " before" : "")]),
+      tiles.push(one("leads", "mail", "stone", "Form messages", "Sent with the form on your website", "form message", inbox, inbox ? "Sent with the form on your website. Open your messages to read them." : null));
+    // the span picker, when SW Core can answer more than one
+    var spans = d && Array.isArray(d.ranges) ? STAT_SPANS.filter(function (r) { return d.ranges.indexOf(r[0]) >= 0; }) : [];
+    var pick = spans.length > 1 ? h("div", { class: "hn-pick", role: "group", "aria-label": "How far back the numbers go" }, [h("span", { text: "Last" })].concat(spans.map(function (r) {
+      return h("button", { type: "button", "aria-pressed": String(r[0] === statsDays), title: "Show the last " + r[1], text: r[1], onclick: function () { if (r[0] !== statsDays) loadStats(r[0]); } });
+    }))) : null;
+    var range = start ? shortDate(start) + " – " + shortDate(dayAt(days - 1)) : "Last " + span;
+    var foot = h("p", { class: "hn-f" }, [h("span", { class: "ga" }, [gaLogo(), "From Google Analytics · " + range + (fresh ? " · Nothing earlier to compare yet" : arrows ? " · Arrows compare with the " + span + " before" : "")]),
       d && d.sample ? h("span", { class: "sample", text: "Sample" }) : null]);
-    return h("section", { class: "hn", "aria-label": "Your numbers" }, [h("div", { class: "hn-ts" }, tiles), foot]);
+    return h("section", { class: "hc", "aria-label": "Website numbers" }, [
+      h("div", { class: "hc-h" }, [h("h2", { text: "Website numbers" }), pick]),
+      h("div", { class: "hn" + (statsBusy ? " busy" : ""), "aria-busy": statsBusy ? "true" : null }, [h("div", { class: "hn-ts" }, tiles), foot])]);
   }
   // Needs you: a question from Stray Wolf, new messages, anything not sent yet. Nothing waiting: no list (the line
   // under "Welcome back" says everything is up to date).
@@ -2496,7 +2525,11 @@
       rows.forEach(function (r) { kids.push(h("dt", { text: r[0] }), h("dd", { class: r[2] ? "today" : "" }, [r[1], r[2] ? h("span", { class: "pp-vh", text: " (today)" }) : null])); });
       return h("dl", { class: "hw-facts" }, kids);
     };
-    var col = function (label, kids, cls) { return h("div", { class: "hw-col" + (cls || "") }, [h("p", { class: "hw-k", text: label })].concat(kids)); };
+    // a part of the card: its name, an Edit link to that part of the Website info page, then what it says now
+    var col = function (part, label, kids, cls) {
+      return h("div", { class: "hw-col" + (cls || "") }, [h("p", { class: "hw-k" }, [h("span", { text: label }),
+        h("a", { class: "hw-edit", href: "#" + part, title: "Change your " + label.toLowerCase() + " on the " + pageLabel(page) + " page" }, [icon("pencil"), h("span", {}, ["Edit", h("span", { class: "pp-vh", text: " " + label.toLowerCase() })])])])].concat(kids));
+    };
     var words = now ? (now.open ? ["Open now", now.short.replace(/^Open now\s*/, "")] : now.short.split(" · ")) : [];
     var parts = [
       shot ? h("div", { class: "hw-site" }, [
@@ -2504,14 +2537,14 @@
           h("span", { class: "hw-bar", "aria-hidden": "true" }, [h("i"), h("i"), h("i"), h("span", { text: box.getAttribute("data-site-name") || "" })]),
           h("img", { src: shot, alt: "Your website's homepage", width: "960", height: "600" })]),
         h("a", { class: "hw-visit", href: href, target: "_blank", rel: "noopener", title: "Open your website in a new tab" }, [h("span", { text: "Visit your website" }), icon("out")])]) : null,
-      hours.length ? col((infoBox("hours") && infoBox("hours").getAttribute("data-area")) || "Hours", [
+      hours.length ? col("hours", (infoBox("hours") && infoBox("hours").getAttribute("data-area")) || "Hours", [
         now ? h("p", { class: "hw-open" + (now.open ? "" : " shut"), title: "Worked out from your hours, the same way your website does" }, [h("i"), h("span", {}, [h("b", { text: words[0] }), words[1] ? h("span", { text: words[1] }) : null])]) : null,
         list(hours)]) : null,
-      facts.contact.length ? col("Contact", [list(facts.contact)], " contact") : null,
-      facts.social.length ? col("Social pages", [h("div", { class: "hw-soc" }, facts.social.map(function (s) {
+      facts.contact.length ? col("contact", "Contact info", [list(facts.contact)], " contact") : null,
+      facts.social.length ? col("social", "Social pages", [h("div", { class: "hw-soc" }, facts.social.map(function (s) {
         return h("a", { href: /^https?:/i.test(s.url) ? s.url : "https://" + s.url, target: "_blank", rel: "noopener", title: "Open your " + s.name + " page in a new tab" }, [brandLogo(brandOf(s.brand), "sw-logo"), h("span", { text: s.name })]);
       }))]) : null].filter(Boolean);
-    return parts.length ? homeCard("Your website", homeGo(pageLabel(page), page), [h("div", { class: "hw" }, parts)], true) : null;
+    return parts.length ? homeCard("Your website", homeGo("Edit " + pageLabel(page).toLowerCase(), page, "Change what your website says: your hours, contact info and social pages", "pencil"), [h("div", { class: "hw" }, parts)], true) : null;
   }
   // Requests: the first few, in the Requests page's own order (a question first), each with where it stands.
   function homeRequests() {
@@ -2548,11 +2581,11 @@
   // change. No shop: no card.
   function homeShop() {
     var page = pageOfKind("shop"); if (!page || !pageHas(page)) return null;
-    if (!spShop) return homeCard("Shop", homeGo("Open shop", page), [homeWait("shop")]);
+    if (!spShop) return homeCard("Shop", homeGo("Edit shop", page, "Change your items, prices and photos", "pencil"), [homeWait("shop")]);
     var count = function (test) { return spShop.items.filter(test).length; }, bare = count(function (x) { return !x.link; });
     var fig = function (n, label, about) { return h("div", { title: about }, [h("b", { text: String(n) }), h("span", { text: label })]); };
     var at = spShop.updated ? new Date(spShop.updated) : null, gap = at ? Math.round((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 864e5) : 0;
-    return homeCard("Shop", homeGo("Open shop", page), [h("div", { class: "hs-in" }, [
+    return homeCard("Shop", homeGo("Edit shop", page, "Change your items, prices and photos", "pencil"), [h("div", { class: "hs-in" }, [
       h("div", { class: "hs" }, [fig(count(function (x) { return x.show === "live"; }), "Showing", "On your website now"),
         fig(count(function (x) { return x.show === "sold"; }), "Sold out", "On your website, marked sold out"),
         fig(count(function (x) { return x.show === "hidden"; }), "Hidden", "Not on your website")]),
