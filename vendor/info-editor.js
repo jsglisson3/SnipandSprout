@@ -83,6 +83,7 @@
   var ICON = {
     back: '<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
     x: '<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    plus: '<path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     google: '<path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8l3.6-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.6l3.1-3.1A11 11 0 0 0 2.1 7.1l3.6 2.8C6.6 7.3 9.1 5.4 12 5.4z"/>'
   };
   // The holidays most businesses close or change hours for, as dates from `today` through the next year.
@@ -270,18 +271,21 @@
             timeBox(x.close, label + " closes", "s" + i + "c", bad, function (v) { x.close = v; })]) : null,
           bad ? h("p", { class: "swi-err", id: "s" + i + "e", role: "alert", text: bad }) : null]);
       });
+      // The next three holidays not added yet, one row each: the date, the name, and Add.
       var quick = holidays(today).filter(function (x) { return !taken[x.date]; }).slice(0, 3).map(function (x) {
-        return h("button", { class: "swi-chip", type: "button", title: "Add " + x.name + " as closed. You can give it hours instead.", text: x.name + ", " + shortDay(x.date),
-          onclick: function () { draft.special.push({ date: x.date, name: x.name }); sortSpecial(); redraw("add"); } });
+        return h("li", {}, [h("button", { class: "swi-sug", type: "button", title: "Add " + x.name + " as closed. You can give it hours after.",
+          onclick: function () { draft.special.push({ date: x.date, name: x.name }); sortSpecial(); redraw("add"); } },
+          [h("span", { class: "swi-sug-d", text: shortDay(x.date) }), h("span", { class: "swi-sug-n", text: x.name }), h("span", { class: "swi-sug-a" }, [svg(ICON.plus), "Add"])])]);
       });
       return h("section", { class: "swi-card", "aria-labelledby": "swi-sp" }, [
-        h("h2", { id: "swi-sp", text: "Holidays and special days" }),
-        h("p", { class: "swi-hint", text: "These days replace the usual hours, then drop off on their own." }),
+        cardHead("swi-sp", "Holidays and special days", "These days replace the usual hours, then drop off on their own."),
         h("div", {}, rows),
         h("div", { class: "swi-add" }, [
-          h("p", { text: "Add a day. It starts as closed." }),
-          h("div", { class: "swi-chips" }, quick.concat(h("button", { class: "swi-chip other", type: "button", "data-k": "add", text: "+ Another day",
-            onclick: function () { draft.special.push({ date: "", name: "", fresh: true }); redraw("s" + (draft.special.length - 1) + "d"); } })))])]);
+          quick.length ? h("p", { class: "swi-add-k", id: "swi-sug", text: "Coming up" }) : null,
+          quick.length ? h("ul", { class: "swi-sugs", "aria-labelledby": "swi-sug" }, quick) : null,
+          h("div", { class: "swi-add-f" }, [h("button", { class: "swi-link swi-more", type: "button", "data-k": "add", title: "Pick any date: a holiday, a short day or a closing",
+            onclick: function () { draft.special.push({ date: "", name: "", fresh: true }); redraw("s" + (draft.special.length - 1) + "d"); } }, [svg(ICON.plus), "Add another day"]),
+            h("span", { class: "swi-hint", text: "A day you add starts as closed." })])])]);
     }
     function sortSpecial() { draft.special.sort(function (a, z) { return (a.date || "9") < (z.date || "9") ? -1 : 1; }); }
     // Contact info and social pages: one row per line their website has, like the portal's "On your site now" list.

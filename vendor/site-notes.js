@@ -129,7 +129,7 @@
 (function () {
   "use strict";
   var S = document.currentScript; if (!S) return;
-  var APP_V = "1";   // bump with every change to site-notes-app.js, so browsers and phones fetch the new copy
+  var APP_V = "2";   // bump with every change to site-notes-app.js, so browsers and phones fetch the new copy
   var SITE = (S.getAttribute("data-site") || "site").toLowerCase(), K = "swn:" + SITE + ":";
   var IS_HUB = S.hasAttribute("data-hub") || S.hasAttribute("data-login");
   var LOGIN_URL = S.getAttribute("data-login-url") || "/portal/";

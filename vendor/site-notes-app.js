@@ -549,6 +549,10 @@
     ".fp-to.edit{display:grid;gap:8px;padding:14px 22px 16px}",
     ".fp-to label{font-weight:600;font-size:14.5px;color:var(--ink)}",
     ".fp-to .row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}",
+    ".fp-ems{display:grid;gap:8px;justify-items:start;max-width:560px}.fp-em{display:flex;gap:6px;align-items:center;width:100%}",
+    ".fp-em-x{flex:none;width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer}.fp-em-x:hover{background:#f1ede6;color:var(--ink)}.fp-em-x .ic{width:16px;height:16px}",
+    ".fp-em-add{display:inline-flex;align-items:center;gap:6px;padding:4px 0}.fp-em-add .ic{width:15px;height:15px}",
+    ".fp-to input[aria-invalid=true]{border-color:#b4361c}",
     ".fp-to input{flex:1 1 280px;min-width:0;min-height:40px;font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 12px}",
     ".fp-to input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(194,84,27,.2)}",
     ".fp-to small{font-size:13px;line-height:1.45}",
@@ -2723,23 +2727,40 @@
     var to = (fpForm.to || []).join(", ");
     if (!fpEditTo && to) return h("div", { class: "fp-to" }, [icon("mail"), h("span", { class: "fp-to-k", text: "Emails go to" }), h("b", { text: to }),
       h("button", { class: "fp-link", type: "button", text: "Change", title: "Change where your website's form emails go", onclick: function () { fpEditTo = true; drawForm(); var i = document.getElementById("fp-to"); if (i) i.focus(); } })]);
-    var input = h("input", { id: "fp-to", title: "The email address your website's form sends to", type: "text", autocomplete: "off", spellcheck: "false", "aria-describedby": "fp-to-help", placeholder: "you@yourbusiness.com",
-      oninput: function () { fpTyped = input.value; } });
-    input.value = fpTyped != null ? fpTyped : to;
+    // One box per address. fpTyped: the addresses typed and not saved yet (a list), kept while the page is drawn again.
+    var items = fpTyped ? fpTyped : (fpForm.to || []).length ? fpForm.to.slice() : [""];
+    var list = h("div", { class: "fp-ems" }), boxes = function () { return [].slice.call(list.querySelectorAll("input")); };
     var err = h("p", { class: "err", role: "alert", hidden: true });
-    var save = h("button", { class: "fp-b main", type: "button", title: "Save this email address", text: "Save", onclick: function () {
+    function paint(focusAt) {
+      list.textContent = "";
+      items.forEach(function (v, i) {
+        var box = h("input", { id: i ? null : "fp-to", type: "email", title: "One email address", autocomplete: "off", spellcheck: "false", placeholder: "you@yourbusiness.com",
+          "aria-label": i ? "Email address " + (i + 1) : null, "aria-describedby": "fp-to-help",
+          oninput: function () { items[i] = box.value; fpTyped = items; box.removeAttribute("aria-invalid"); } });
+        box.value = v;
+        box.addEventListener("keydown", function (e) { if (e.key === "Enter") save.click(); });
+        list.appendChild(h("div", { class: "fp-em" }, [box, items.length > 1 ? h("button", { class: "fp-em-x", type: "button", title: "Take this address off", "aria-label": "Remove " + (v || "this address"),
+          onclick: function () { items.splice(i, 1); fpTyped = items; paint(Math.max(0, i - 1)); } }, [icon("x")]) : null]));
+      });
+      list.appendChild(h("button", { class: "fp-link fp-em-add", type: "button", title: "Send to one more address too", onclick: function () { items.push(""); fpTyped = items; paint(items.length - 1); } },
+        [icon("plus"), h("span", { text: "Add another email" })]));
+      if (focusAt != null) boxes()[focusAt].focus();
+    }
+    var save = h("button", { class: "fp-b main", type: "button", title: "Save these email addresses", text: "Save", onclick: function () {
+      var bad = boxes().filter(function (x) { return x.value.trim() && !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(x.value.trim()); })[0];
+      if (bad) { bad.setAttribute("aria-invalid", "true"); bad.focus(); err.textContent = "“" + bad.value.trim() + "” isn't an email address."; err.hidden = false; return; }
       save.disabled = true; err.hidden = true;
-      formCall("/to", { to: input.value }).then(function (d) {
+      formCall("/to", { to: items.map(function (v) { return v.trim(); }).filter(Boolean).join(", ") }).then(function (d) {
         save.disabled = false;
         if (!d.ok) { err.textContent = fpTrouble(d, "save"); err.hidden = false; return; }
         fpForm = d.form; fpTyped = null; fpEditTo = false; drawForm();
         toast(d.added && d.added.length ? (d.mail && d.mail.ok === false ? "Saved, but the hello email to " + d.added.join(", ") + " didn't go. Check the address." : "Saved. " + d.added.join(", ") + " just got a short email from your website.") : "Saved.");
       });
     } });
-    input.addEventListener("keydown", function (e) { if (e.key === "Enter") save.click(); });
-    return h("div", { class: "fp-to edit" }, [h("label", { for: "fp-to", text: "Form emails go to" }),
-      h("div", { class: "row" }, [input, save, to ? h("button", { class: "fp-link", type: "button", title: "Keep the address as it was", text: "Cancel", onclick: function () { fpEditTo = false; fpTyped = null; drawForm(); } }) : null]), err,
-      h("small", { id: "fp-to-help", text: "One or more addresses, separated by commas, for example you@yourbusiness.com, office@yourbusiness.com. A newly added address gets a short email right away, so you'll know it works." })]);
+    paint();
+    return h("div", { class: "fp-to edit" }, [h("label", { for: "fp-to", text: "Form emails go to" }), list, err,
+      h("small", { id: "fp-to-help", text: "A newly added address gets a short email right away, so you'll know it works." }),
+      h("div", { class: "row" }, [save, to ? h("button", { class: "fp-link", type: "button", title: "Keep the addresses as they were", text: "Cancel", onclick: function () { fpEditTo = false; fpTyped = null; drawForm(); } }) : null])]);
   }
   // Demo only: a form that is on, with three made-up messages.
   function demoFormCall(path, b) {
@@ -2770,7 +2791,7 @@
   // What is saved there is what their website shows, within a minute; nothing goes to Stray Wolf as a request.
   // info.js (the hours logic the website itself uses), info-editor.js and info-editor.css sit next to this file.
   // Until they have loaded, and on SW Core before 2.5, the boxes stay note boxes.
-  var INFO_FILES = "4";   // bump with every change to info.js, info-editor.js or info-editor.css
+  var INFO_FILES = "5";   // bump with every change to info.js, info-editor.js or info-editor.css
   var infoNow = null, infoDemo = null;
   function infoBox(part) { return MODE === "hub" ? document.querySelector('[data-info="' + part + '"]') : null; }
   // "Email=a@b.com|Phone=555" (data-note-now) or "Email|Phone=For example..." (data-note-fields) as {Email: "a@b.com"}.
