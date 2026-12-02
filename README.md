@@ -62,8 +62,8 @@ Cloudflare Workers and Pages app on GitHub still has this repository under Repos
 | Path | What it is |
 |---|---|
 | `build.mjs` | The whole build. One block per page (Home, Shop, Workshops, Gallery, Visit, About, 404); the shared header (her logo tag, then the menu with Shop first as a button) and footer; each page's own top, written inside that page's block; the sections of the inner pages (`course`) and their closing invitation (`invite`); the security policy; and the copy step. Facts that repeat (email, links, hours) are at the top. |
-| `src/site.css`, `src/site.js` | All styling and behaviour: the calendar menu, the photo frame on Home (its photos change by themselves, with a pause button), the Gallery's full-screen photo viewer, the private event form, and the shop scene in the footer (the watering can and the plants growing, with a pause button). Every page reads fine without the script. |
-| `src/shop-section.html`, `src/shop-section.css` | The Shop page's three tabs (DIY Terrarium Kits, Terrarium Bar, Plant Bar) in Dani's own words. No script: radio buttons and CSS. Prices and Square links are typed in here. |
+| `src/site.css`, `src/site.js` | All styling and behaviour: the calendar menu, the photo frame on Home (its photos change by themselves, with a pause button), the Gallery's full-screen photo viewer, the next workshop (see Changing things), the private event form (sent through Stray Wolf's website form while that is On for her, otherwise it opens an email), the style picker on the Shop page, and the shop scene in the footer (the watering can and the plants growing, with a pause button). Every page reads fine without the script. |
+| `src/shop-section.html`, `src/shop-section.css` | The Shop page's three tabs (DIY Terrarium Kits, Terrarium Bar, Plant Bar) in Dani's own words. No script: radio buttons and CSS. Prices and the shared Square links are typed in here as a fallback; the prices on the site follow her shop list in Stray Wolf Admin. |
 | `src/stray-badge.html` | The Stray Wolf footer badge, the dark logo version, copied unchanged from Stray Wolf's badge kit. Its styles are the kit's, in `site.css` under "Stray Wolf Technology footer badge". Holding it opens the Client Portal. |
 | `src/portal.html` | Her Client Portal page: Stray Wolf's standard page with her details. The build fills in her short name, the service address and the list of photos on her site. |
 | `src/shop-scene.svg` | Her shop across the top of the footer: the counter and wall shelves with plants, pots and her terrariums, and her watering can. A still picture until `site.js` plays it; still for anyone who asked for less motion. Drawn by `tools/make-shop-scene.py` (Python, no packages): change that and run it again rather than editing the SVG. |
@@ -72,9 +72,9 @@ Cloudflare Workers and Pages app on GitHub still has this repository under Repos
 | `src/logo.svg`, `src/logo-tag.svg` | Her logo (Snip &, SPROUT, PLANT CO.), redrawn as outlines so it stays sharp at every size: `logo.svg` for light grounds (Client Portal), and `logo-tag.svg`, her logo on its olive box as she uses it, hanging from the header like a shop tag and sitting above the blurb in the footer. |
 | `src/_headers`, `src/robots.txt` | Cloudflare's response headers, and the search-engine file (the build adds the line naming `sitemap.xml`, the list of pages it writes, each with the date of the latest version). |
 | `src/favicon.svg`, `src/favicon.ico`, `src/apple-touch-icon.png` | The tab icon, the same icon for browsers that don't take an SVG, and the icon a phone shows when the site is saved to its home screen (the sprout on a full olive square). |
-| `img/`, `img/shop/`, `img/gal/` | Every photo the site uses, already cropped and sized (WebP). `img/gal/` holds the Gallery's 4:5 tiles, and the whole photo (`-full`) for the ones that are only on the Gallery. `img/share.jpg` (1200 × 630, her Plant Bar) is the picture shown when a link to the site is shared in a text or a post. |
+| `img/`, `img/shop/`, `img/gal/` | Every photo the site uses, already cropped and sized (WebP). `img/gal/` holds the Gallery's 4:5 tiles, and the whole photo (`-full`) for the ones that are only on the Gallery. Each big photo also has smaller copies (`-640`, `-1280`) so a phone downloads the size it shows: made by `tools/make-sizes.py`, and the build gives each picture a `srcset` when they are there. `img/share.jpg` (1200 × 630, her Plant Bar) is the picture shown when a link to the home page is shared in a text or a post; `img/share-*.jpg` are the other pages' own, cut by `tools/make-share.py`. |
 | `fonts/` | Figtree (everything) and Lora (the header menu), served from the site itself (SIL Open Font License). |
-| `vendor/` | Stray Wolf's shared files, **copied unchanged**: `site-notes.js`, `shop-manager.js`, `shop-manager.css` (`site-notes.js` loads the last two from beside itself when she has a shop) and `html2canvas.min.js` (Client Portal), `shop.js` and `shop.css` (shop list), `info.js` (business info on every page), `info-editor.js` and `info-editor.css` (the hours and contact editor in her portal; `site-notes.js` loads them from beside itself). They must stay byte-identical to the copies on Stray Wolf's other client sites; per-site words go in `data-` settings in `build.mjs`. |
+| `vendor/` | Stray Wolf's shared files, **copied unchanged**: `site-notes.js` (the small door on every page) and `site-notes-app.js` (the portal, which it loads only on her portal page, in Edit mode and for Show me on the site), `shop-manager.js`, `shop-manager.css` (`site-notes.js` loads the last two from beside itself when she has a shop) and `html2canvas.min.js` (Client Portal), `shop.js` and `shop.css` (shop list), `info.js` (business info on every page), `info-editor.js` and `info-editor.css` (the hours and contact editor in her portal; `site-notes.js` loads them from beside itself). They must stay byte-identical to the copies on Stray Wolf's other client sites; per-site words go in `data-` settings in `build.mjs`. |
 | `portal-brand/` | The Stray Wolf logos and fonts the portal page uses, and `site-preview.jpg`, the small picture of the home page on Home's Your website card (replace it when the home page changes). |
 | `version.json` | The site's version and latest changes, newest first. The Stray Wolf admin reads it from the live site. It is public, so say only what a visitor could see. |
 
@@ -95,12 +95,22 @@ no MIME sniffing, no framing by other sites, and keeps the `.pages.dev` copy out
   shows the typed line and one button. The three quotes are typed in `build.mjs` (the Home block).
 - **A new kind of social link** (TikTok, say): add a footer line like the Facebook one in `build.mjs`, marked
   `data-info="social:tiktok"`, a header icon beside the others (`social(...)` in the header), and its name to `data-note-fields` on the social box in `src/portal.html`.
-- **The next workshop:** `WS` near the top of `build.mjs` (its name, day, time, start and end, and lowest price).
-  The Home band, the Workshops page, both calendar links and the event details search engines read all follow
-  it. Once the day has passed the next build leaves the event details out; the pages keep showing the workshop
-  until `WS` is changed.
-- **A Shop price or Square link:** `src/shop-section.html`, and the price on its marker at the top of the page
-  (`build.mjs`, the Shop block). Square charges what is set in Square, so change it there too.
+- **The next workshop:** usually nothing to edit here. When Dani adds a class with a date ahead to her shop list
+  (Stray Wolf Admin, Shop), the Home band and the Workshops page show it, with its own calendar link. `WS` near the
+  top of `build.mjs` is the workshop typed into the pages (name, day, time, start and end, lowest price): the
+  event details search engines read and the `.ics` calendar file follow it. The day after it ends, the pages show
+  "New dates are on the way" with the recent workshops (`PAST`) instead, even before a new build; the next build
+  leaves its event details out. Move a finished workshop into `PAST` when changing `WS`.
+- **Her address:** `STREET`, `TOWN`, `STATE` and `ZIP` at the top of `build.mjs`; every line, map link and
+  search-engine copy follows them.
+- **A phone number:** save it in her Business info and it shows in the footer and on Visit. `C.phone` is the
+  typed fallback (empty: no phone shown).
+- **A Shop price or Square link:** the price comes from her shop list; the typed fallback is in
+  `src/shop-section.html` and on its marker at the top of the page (`build.mjs`, the Shop block). Square charges
+  what is set in Square, so change it there too. A kit or Terrarium Bar style with its own Square payment link
+  goes in `STYLE_LINKS` (`build.mjs`): its button then opens that link with no second choice in Square.
+- **A photo:** replace it in `img/` at the same name, then run `tools/make-sizes.py` (and `tools/make-share.py`
+  if it is one of the share pictures) so the smaller copies match.
 - **Items and workshop seats:** nothing to edit here. They come from Stray Wolf Admin, Shop.
 - With every change add a line to `version.json`.
 
@@ -117,6 +127,10 @@ no MIME sniffing, no framing by other sites, and keeps the `.pages.dev` copy out
 9. About says the shop has been in downtown Springdale since August 2026 (from her grand opening post).
 10. The DIY kit's price and styles: her Squarespace store says from $28 with six types (Closed, Open, Teardrop,
     Skull, Dino, Mini Witchy); her Square kit link and this site say $55 with four.
+11. Her next workshop date (add it as a class in her shop list), and whether she wants a shop phone shown.
+12. A Square payment link for each kit and Terrarium Bar style, so a shopper doesn't choose twice (`STYLE_LINKS`).
+13. Her own words for About ("What we’re about") and her original photos of the in-shop shelf, the sweatshirt and
+    the Bat Tee.
 
 ## Launch (only after Dani says yes)
 
@@ -127,4 +141,7 @@ no MIME sniffing, no framing by other sites, and keeps the `.pages.dev` copy out
 3. In `build.mjs`, set `DRAFT` to `false` and `C.url` to her own domain (each page's own address, the share picture,
    `sitemap.xml`, `robots.txt` and the shop and event details for search engines all follow it), and set up Google
    Analytics. Then add the domain in Google Search Console and give it `sitemap.xml`.
-4. Point her domain at Cloudflare Pages, then retire the Squarespace site.
+4. Point her domain at Cloudflare Pages, send `snipandsprout.pages.dev` to it (a Cloudflare redirect rule), then
+   retire the Squarespace site.
+5. Stray Wolf Admin, her page: switch her Website form On, so private event inquiries reach her inbox and portal,
+   and link her Google listing (Business info) so the rating and review link follow it.

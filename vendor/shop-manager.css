@@ -70,13 +70,14 @@
 .swm-find input{flex:1;min-width:0;border:0;background:none;padding:8px 0;font-size:14px;color:var(--m-ink);outline:0}
 .swm-find.is-sm{flex:0 1 260px}
 .swm-gap{flex:1}
-.swm-sel{border:1px solid var(--m-line);border-radius:9px;padding:8px 30px 8px 11px;background:var(--m-paper);font-size:13.5px;max-width:100%}
+.swm-sel{appearance:none;-webkit-appearance:none;border:1px solid var(--m-line);border-radius:8px;padding:7px 30px 7px 12px;min-height:36px;font-size:13.5px;max-width:100%;
+  background:var(--m-paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236b665f' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 11px center}
 /* which items: one strip of choices, the one in use raised */
-.swm-chips{display:flex;flex-wrap:wrap;gap:2px;min-width:0;padding:3px;border-radius:9px;background:var(--m-soft)}
-.swm-chip{border:0;background:none;border-radius:7px;padding:5px 11px;font-size:13.5px;color:var(--m-muted);white-space:nowrap}
-.swm-chip b{font-weight:365;font-size:12.5px;margin-left:2px;font-variant-numeric:tabular-nums}
+.swm-chips{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.swm-chip{border:1px solid var(--m-line);background:var(--m-paper);border-radius:999px;padding:5px 12px;font-size:13.5px;color:var(--m-muted);white-space:nowrap}
+.swm-chip b{font-weight:365;color:var(--m-ink);margin-left:3px;font-variant-numeric:tabular-nums}
 .swm-chip:hover{color:var(--m-ink)}
-.swm-chip[aria-pressed="true"]{background:var(--m-paper);color:var(--m-ink);box-shadow:0 1px 2px rgb(36 34 31 / .14)}
+.swm-chip[aria-pressed="true"]{border-color:color-mix(in srgb,var(--m-accent) 45%,var(--m-line));background:color-mix(in srgb,var(--m-accent) 9%,var(--m-paper));color:var(--m-ink)}
 /* the "more" button and its small menu: under the button in the tools row, above it (is-up) in the item's Save row */
 .swm-menu-w{position:relative;display:flex}
 .swm .swm-dots{padding:8px 9px}
@@ -98,7 +99,7 @@
 .swm-t td{padding:12px 8px;border-bottom:1px solid color-mix(in srgb,var(--m-line) 62%,var(--m-paper));vertical-align:middle}
 .swm-t tr:last-child td{border-bottom:0}
 .swm-t tbody tr{cursor:pointer}
-.swm-t .c-ck{width:46px;padding-left:18px;padding-right:0}
+.swm-t .c-ck{width:50px;padding-left:18px;padding-right:8px}
 .swm-t .c-pr{width:176px;white-space:nowrap}
 .swm-t .c-st{width:148px}
 .swm-t .c-go{width:42px;padding:0 16px 0 0;text-align:right;color:color-mix(in srgb,var(--m-muted) 45%,var(--m-paper))}
@@ -112,7 +113,7 @@
 .swm-t tr.is-open td{background:var(--m-tint)}
 .swm-t tr.is-open td:first-child{box-shadow:inset 3px 0 0 var(--m-accent)}
 .swm-t tr.is-moving td{opacity:.45}
-.swm-ck{width:20px;height:20px;margin:0;accent-color:var(--m-accent);vertical-align:middle;cursor:pointer}
+.swm-ck{width:24px;height:24px;margin:0;accent-color:var(--m-accent);vertical-align:middle;cursor:pointer}
 .swm-name{display:flex;gap:14px;align-items:center;min-width:0}
 .swm-name-t{min-width:0}
 .swm-name-l{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
@@ -125,7 +126,7 @@
 .swm-name small>span:not(:last-child)::after{content:"\00b7";margin:0 7px;color:var(--m-muted)}
 .swm-where svg{color:var(--m-ok);opacity:.8}
 .swm-where.is-off svg{color:inherit}
-.swm-grip{display:none;place-items:center;flex:none;width:24px;height:28px;background:none;border:0;padding:0;border-radius:6px;color:color-mix(in srgb,var(--m-muted) 50%,var(--m-paper));cursor:grab;margin:0 -6px 0 -10px}
+.swm-grip{display:none;place-items:center;flex:none;width:24px;height:28px;background:none;border:0;padding:0;border-radius:6px;color:color-mix(in srgb,var(--m-muted) 50%,var(--m-paper));cursor:grab;margin:0 -6px 0 -4px}
 .swm.is-drag .swm-grip{display:grid}
 .swm-grip:hover{color:var(--m-ink);background:var(--m-soft)}
 .swm-th{width:60px;height:60px;border-radius:10px;overflow:hidden;flex:none;background:var(--m-soft);display:grid;place-items:center;color:color-mix(in srgb,var(--m-muted) 70%,var(--m-paper))}
@@ -445,7 +446,6 @@
   .swm-find{order:1;flex:1 1 0;min-width:0;max-width:none}
   .swm-tools>.swm-menu-w{order:2}
   .swm-chips{order:3;flex:1 1 100%}
-  .swm-chip{flex:1 1 auto}
   .swm-gap{display:none}
   .swm-sel{order:4;flex:1 1 40%;min-width:0}
   .swm-banner{margin:12px 12px 0}

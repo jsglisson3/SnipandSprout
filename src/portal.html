@@ -26,15 +26,18 @@
   @font-face{font-family:"SW Zilla";src:url("brand/zilla-slab-600.woff2") format("woff2");font-weight:600;font-display:swap}
   @font-face{font-family:"SW Zilla";src:url("brand/zilla-slab-700.woff2") format("woff2");font-weight:700;font-display:swap}
   @font-face{font-family:"SW Mono";src:url("brand/plex-mono-500.woff2") format("woff2");font-weight:500;font-display:swap}
+  @font-face{font-family:"SW Inter";src:url("brand/inter.woff2") format("woff2");font-weight:100 900;font-display:swap}
   :root{--paper:#F4F2EE;--card:#fff;--stone:#EEE9E1;--ink:#24221F;--muted:#625c53;--soft:#6f685e;--line:#e4ded4;--accent:#C2541B;--accent-text:#A8461A;--accent-hi:#D9531E;--accent-soft:#FBEEE6;
         --sage:#5F7152;--sage-soft:#EDF2E8;--char:#24221F;
-        --slab:"SW Zilla","Zilla Slab",Georgia,serif;--mono:"SW Mono","IBM Plex Mono",ui-monospace,Menlo,monospace}
+        --slab:"SW Zilla","Zilla Slab",Georgia,serif;--mono:"SW Mono","IBM Plex Mono",ui-monospace,Menlo,monospace;
+        --sw-text:"SW Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   *{box-sizing:border-box}
   html.swn-locked main{visibility:hidden}
-  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--sw-text);-webkit-font-smoothing:antialiased;overflow-x:hidden;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
   a{color:inherit}
   .wrap{max-width:940px;margin:0 auto;padding:0 20px}
   main.wrap{flex:1 0 auto;width:100%;padding-bottom:64px}
+  .sw-shell{flex:1 0 auto}   /* the page between header and footer grows, so the footer stays at the bottom, under the login box */
 
   /* ---------- header: a charcoal Stray Wolf strip (who runs the portal, private, Help, Log out). The pages are a white
      side menu beside the page, like Stray Wolf's admin (site-notes.js draws and styles it; a phone keeps the bar along
@@ -46,12 +49,12 @@
   .sw-brand{display:flex;align-items:center;min-height:24px;border-radius:6px}
   .sw-brand img{height:24px;width:auto}
   .sw-brand:focus-visible,.head-acts button:focus-visible{outline:2px solid #f4f2ee;outline-offset:3px}
-  .sw-tag{display:flex;align-items:center;height:18px;padding-left:13px;border-left:1px solid rgb(255 255 255 / .22);font:400 13px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:rgb(244 242 238 / .78);white-space:nowrap}
+  .sw-tag{display:flex;align-items:center;height:18px;padding-left:13px;border-left:1px solid rgb(255 255 255 / .22);font:400 13px/1 var(--sw-text);color:rgb(244 242 238 / .78);white-space:nowrap}
   .sw-head .gap{flex:1}
   .secure{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:rgb(244 242 238 / .78);white-space:nowrap}
   .secure svg{width:14px;height:14px;flex:none;color:#a9c39a}
   .head-acts{display:flex;align-items:center;gap:2px;margin-left:6px}.head-acts:empty{display:none}
-  .head-acts button{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;font:500 14px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#f4f2ee;background:none;border:0;border-radius:8px;padding:0 10px;min-height:34px;cursor:pointer}
+  .head-acts button{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;font:500 14px/1 var(--sw-text);color:#f4f2ee;background:none;border:0;border-radius:8px;padding:0 10px;min-height:34px;cursor:pointer}
   .head-acts button:hover{background:rgb(255 255 255 / .1)}
   .head-acts svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   /* whose portal: their logo on a small white tile and their name, then the links */
@@ -67,14 +70,14 @@
   /* ---------- Your requests: what they've asked for, and where each one stands (filled in by site-notes.js) ---------- */
   .rq{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
   .rq[hidden]{display:none}
-  .rq-no{font:600 14px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--muted);background:none;border:0;padding:8px 6px;cursor:pointer;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
+  .rq-no{font:600 14px/1.2 var(--sw-text);color:var(--muted);background:none;border:0;padding:8px 6px;cursor:pointer;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}
   .rq-list{list-style:none;margin:0;padding:0}
   .rq-list > li:first-child{border-top:0}
   .rq-none{padding:16px 22px 18px;color:var(--muted);font-size:15px}
   .rq-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:start;padding:14px 22px;border-top:1px solid var(--line)}
   .rq-row > b{font-size:16px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
   .rq-m{grid-column:1;color:var(--muted);font-size:13.5px}
-  .rq-tag{display:inline-flex;align-items:center;gap:6px;font:500 13px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;white-space:nowrap;border-radius:999px;padding:6px 10px;border:1px solid var(--line);color:var(--muted);background:var(--stone)}
+  .rq-tag{display:inline-flex;align-items:center;gap:6px;font:500 13px/1 var(--sw-text);white-space:nowrap;border-radius:999px;padding:6px 10px;border:1px solid var(--line);color:var(--muted);background:var(--stone)}
   .rq-tag::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.8}
   .rq-tag.working{color:#a94816;background:var(--accent-soft);border-color:#f1d3c0}
   .rq-tag.done{color:#4d5e42;background:var(--sage-soft);border-color:#d6dfcd}
@@ -86,7 +89,7 @@
   .rq-q.open{justify-content:flex-start}
   .rq-q textarea{flex:1 1 100%;min-height:64px;resize:vertical;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
   .rq-q textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(194,84,27,.2)}
-  .rq-go{flex:none;min-height:40px;padding:0 16px;font:650 14px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;background:var(--accent);border:0;border-radius:10px;cursor:pointer}
+  .rq-go{flex:none;min-height:40px;padding:0 16px;font:650 14px/1 var(--sw-text);color:#fff;background:var(--accent);border:0;border-radius:10px;cursor:pointer}
   .rq-go:hover{background:#a94816}.rq-go[disabled]{opacity:.6;cursor:default}
   .rq-err{flex:1 1 100%;margin:0;color:#b4361c;font-size:14px}
   .rq button:focus-visible{outline:3px solid var(--accent-hi);outline-offset:2px}
@@ -109,7 +112,7 @@
   .bh .grow{flex:1;min-width:0}
   .box b{display:block;font-size:16.5px;line-height:1.3;font-weight:650}
   .bh span{display:block;color:var(--muted);font-size:14px;line-height:1.4;margin-top:1px}
-  .box .tap{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border:1px solid #cfc8bd;border-radius:10px;background:var(--card);color:var(--ink);font:600 14px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
+  .box .tap{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border:1px solid #cfc8bd;border-radius:10px;background:var(--card);color:var(--ink);font:600 14px/1 var(--sw-text);white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
   .box:hover .tap{border-color:var(--ink)}
   .box .tap:focus-visible{outline:3px solid var(--accent-hi);outline-offset:2px}
 
@@ -118,8 +121,8 @@
 
   /* ---------- what's on the site now ---------- */
   .now{margin:14px 0 0;padding:12px 0 0;border-top:1px dashed var(--line)}
-  .now-k{display:flex;align-items:center;gap:6px;font:500 13.5px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--muted);margin:0 0 10px}
-  .now-dl{margin-left:auto;display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid var(--line);border-radius:999px;background:var(--card);font:600 12.5px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);text-decoration:none}
+  .now-k{display:flex;align-items:center;gap:6px;font:500 13.5px/1.3 var(--sw-text);color:var(--muted);margin:0 0 10px}
+  .now-dl{margin-left:auto;display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid var(--line);border-radius:999px;background:var(--card);font:600 12.5px/1 var(--sw-text);color:var(--ink);text-decoration:none}
   .now-dl:hover{border-color:var(--ink)}.now-k .now-dl svg{width:14px;height:14px}
   .now-k > svg{width:14px;height:14px;color:var(--sage)}
   .now.empty .now-k{color:var(--soft)}
@@ -148,7 +151,7 @@
   .soc .on svg{flex:none;width:15px;height:15px;color:var(--sage)}
   .soc .url{min-width:0;overflow-wrap:anywhere}
   .soc .off{display:inline-flex;align-items:center;gap:8px;min-width:0;color:var(--soft);padding-left:21px}
-  .soc .off em{flex:none;font:400 12.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-style:normal;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 9px}
+  .soc .off em{flex:none;font:400 12.5px/1.5 var(--sw-text);font-style:normal;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 9px}
 
   /* ---------- footer ---------- */
   [data-site-notes-spacer]{background:var(--char)}

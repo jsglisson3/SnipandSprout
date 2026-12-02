@@ -52,6 +52,7 @@
     back: '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>', ban: '<circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/>', lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     sparkle: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>', undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
     more: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
+    arrup: '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>', arrdown: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
     page: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>', right: '<path d="m9 6 6 6-6 6"/>', minus: '<path d="M6 12h12"/>'
   };
   // The words for each kind of checkout a shop takes (SW Core keeps the kind on the shop: shop.checkout).
@@ -233,15 +234,17 @@
 
     /* ---------- the list ---------- */
     function counts() {
-      var n = { all: shop.items.length, live: 0, sold: 0, hidden: 0, sale: 0, tagged: 0, nophoto: 0, nolink: 0 };
-      shop.items.forEach(function (x) { n[x.show]++; if (saleOn(x, today)) n.sale++; if (x.tag) n.tagged++; if (!(x.photos || []).length) n.nophoto++; if (!x.link) n.nolink++; });
+      var n = { all: shop.items.length, live: 0, sold: 0, hidden: 0, sale: 0, tagged: 0, fix: 0 };
+      shop.items.forEach(function (x) { n[x.show]++; if (saleOn(x, today)) n.sale++; if (x.tag) n.tagged++; if (needsFix(x)) n.fix++; });
       return n;
     }
     var CHIPS = [["all", "All", "Every item"], ["live", "Showing", "On " + whose + " with a Buy button"], ["sold", "Sold out", "On " + whose + ", marked Sold out"], ["hidden", "Hidden", "Not on " + whose],
-      ["sale", "On sale", "Showing a sale price"], ["tagged", "New or Featured", "Carrying a New or Featured label"], ["nophoto", "No photo", "No photo yet, so they show on " + whose + " without a picture"], ["nolink", "No Buy link", "No Buy link yet, so they can't be shown"]];
+      ["sale", "On sale", "Showing a sale price"], ["tagged", "New or Featured", "Carrying a New or Featured label"], ["fix", "Needs a fix", "No photo or no Buy link yet. Each row says which."]];
     function fits(x, chip) {
-      return chip === "all" || (chip === "sale" ? saleOn(x, today) : chip === "tagged" ? !!x.tag : chip === "nophoto" ? !(x.photos || []).length : chip === "nolink" ? !x.link : x.show === chip);
+      return chip === "all" || (chip === "sale" ? saleOn(x, today) : chip === "tagged" ? !!x.tag : chip === "fix" ? needsFix(x) : x.show === chip);
     }
+    // An item missing something its card on the website needs: a photo, or a Buy link.
+    function needsFix(x) { return !(x.photos || []).length || !x.link; }
     function shownItems() {
       var q = st.q.trim(), list = shop.items.filter(function (x) {
         return fits(x, st.chip) && (!st.cat || (st.cat === "\u0000" ? !x.cat : x.cat === st.cat)) && (!q || has(q, [x.name, x.cat, x.desc]));
@@ -392,6 +395,12 @@
         shop.items.splice(at, 1); shop.items.splice(to, 0, x); paintList(); say(x.name + " moved to " + (to + 1) + " of " + shop.items.length + ".");
         clearTimeout(rowDrag.t); rowDrag.t = setTimeout(saveOrder, 900);
       };
+    }
+    // Move up and Move down, from an item's ... menu. The open item stays open; its menu is drawn again with it.
+    function moveItem(id, by) {
+      var x = byId(id), at = shop.items.indexOf(x), to = at + by; if (!x || to < 0 || to >= shop.items.length) return;
+      shop.items.splice(at, 1); shop.items.splice(to, 0, x); paintList(); say(x.name + " moved to " + (to + 1) + " of " + shop.items.length + ".");
+      saveOrder();
     }
     function saveOrder() { save("/order", { ids: shop.items.map(function (x) { return x.id; }) }, "The new order shows on " + whose + " within a minute."); }
 
@@ -560,6 +569,10 @@
       };
       var dup = el("button", { type: "button", title: "A hidden copy, right after it, with the same photos", onclick: duplicate }, [ico("copy", 15), "Duplicate"]);
       var del = el("button", { class: "swm-del", type: "button", title: "Takes it off " + whose + ". Undo brings it back.", onclick: removeItem }, [ico("trash", 15), "Delete"]);
+      // The same as dragging its row: one place earlier or later on the website.
+      var at = shop.items.map(function (x) { return x.id; }).indexOf(d.id);
+      var moveBtn = function (by, words, icon) { return el("button", { type: "button", disabled: at < 0 || at + by < 0 || at + by >= shop.items.length, title: words + " on " + whose + ", like dragging its row", onclick: function () { moveItem(d.id, by); } }, [ico(icon, 15), words]); };
+      var up = moveBtn(-1, "Move up", "arrup"), down = moveBtn(1, "Move down", "arrdown");
       var showW = el("span", { class: "swm-state-w is-" + d.show }, [show]);
       var head = el("header", { class: "swm-ed-hd" }, [
         el("button", { class: "swm-back", type: "button", onclick: function () { closeItem(); } }, [ico("back", 15), "All items"]),
@@ -569,7 +582,7 @@
       foot = el("div", { class: "swm-foot" }, [
         el("div", { class: "swm-foot-l" }, [el("button", { class: "swm-btn swm-save", type: "submit", text: isNew ? "Add it" : "Save", title: "Shows on " + whose + " within a minute. Any change can be undone under Changes." }),
           el("button", { class: "swm-btn plain swm-cancel", type: "button", text: "Cancel", title: "Back to the list. Changes you haven't saved are dropped.", onclick: function () { closeItem(true); } })]),
-        isNew ? null : dots([dup, del], true)]);   // what is done to the whole item, rarely
+        isNew ? null : dots([up, down, dup, del], true)]);   // what is done to the whole item, rarely
       // An item with its own section on a page: what the website reads from here (price, Buy link) comes first.
       var form = el("form", { class: "swm-form", novalidate: true, onsubmit: function (e) { e.preventDefault(); saveDraft(); } }, [
         el("div", { class: "swm-cards" }, [on && on.el].concat(own ? [basicsPart(true), photosPart(true)] : [photosPart(), basicsPart()], [extrasPart(), errBox])), foot]);
@@ -765,7 +778,8 @@
       var sqNote = el("small", { class: "swm-warn", hidden: true });
       var sqPaint = function () {
         var show = shop.checkout !== "generic" && d.sqPrice != null && d.sqPrice !== toCents(price.value); sqNote.hidden = !show;
-        if (show) sqNote.textContent = "Square charges " + money(d.sqPrice) + ". Change it in Square too, or type the same here.";
+        if (show) fill(sqNote, ["Square charges " + money(d.sqPrice) + ". ", el("button", { class: "swm-link-b", type: "button", text: "Use " + money(d.sqPrice), title: "Put Square's price here. Save to keep it.",
+          onclick: function () { price.value = dollarsIn(d.sqPrice); d.priceText = price.value; salePaint(); sqPaint(); choicePaint(); price.focus(); } })]);
       }; sqPaint();
       var desc = el("textarea", { id: "swm-desc", rows: "4", maxlength: String(MAX.desc), placeholder: "What it is and what's included.", title: "Shown when someone opens the item. A blank line starts a new paragraph." }), left = el("small", { class: "swm-muted", hidden: true });
       desc.value = d.desc || "";

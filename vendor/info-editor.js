@@ -88,7 +88,6 @@
   // The holidays most businesses close or change hours for, as dates from `today` through the next year.
   function holidays(today) {
     var year = +today.slice(0, 4), list = [];
-    var pad = function (n) { return (n < 10 ? "0" : "") + n; };
     var nth = function (y, month, dow, n) {              // the nth (or, n = -1, the last) weekday of a month
       var d = new Date(Date.UTC(y, n < 0 ? month + 1 : month, n < 0 ? 0 : 1)), step = n < 0 ? -1 : 1;
       while (d.getUTCDay() !== dow) d.setUTCDate(d.getUTCDate() + step);
@@ -107,7 +106,8 @@
   /* ----- one editor ----- */
   function Editor(box, o, parts) {
     var mode = o.mode === "admin" ? "admin" : "portal", admin = mode === "admin";
-    var info, draft, base, google = null, busy = false, flash = "", problems = {}, leaving = false, found = null;
+    var info, draft, base, google = null, busy = false, flash = "", problems = {}, leaving = false;
+    var gq = null, gFound = null, gBusy = false, gErr = "";    // the admin's search for their Google listing
     var filled = null, lit = {};                          // the last Fill in from Google: what it changed, and those boxes
     var typed = o.typed || {}, fields = o.fields || ["phone", "email", "address", "area"];
     var has = function (p) { return parts.indexOf(p) >= 0; };
@@ -285,17 +285,16 @@
     }
     function sortSpecial() { draft.special.sort(function (a, z) { return (a.date || "9") < (z.date || "9") ? -1 : 1; }); }
     // Contact info and social pages: one row per line their website has, like the portal's "On your site now" list.
-    // Each row's box looks like plain text until pointed at; an empty one shows an example or "Not on ... website".
+    // Each row's box looks like plain text until pointed at; an empty one says "Not on ... website".
     function cardHead(id, title, sub) {
       return h("div", { class: "swi-head" }, [h("div", {}, [h("h2", { id: id, text: title }), sub ? h("p", { class: "swi-hint", text: sub }) : null])]);
     }
-    function cell(key, value, attrs, on, example, tip) {
+    function cell(key, value, attrs, on, tip) {
       var bad = problems[key];
       return h("span", { class: "swi-cellw" }, [
         h("input", Object.assign({ class: "swi-cell" + (lit[key] ? " lit" : ""), id: "swi-" + key, value: value, "data-k": key, "aria-invalid": bad ? "true" : null, "aria-describedby": bad ? "swi-" + key + "-e" : null,
-          placeholder: example || "Not on " + (admin ? "their" : "your") + " website", title: tip,
-          oninput: function () { on(this.value); touched(); } }, attrs)),
-        example ? h("em", { class: "swi-eg", "aria-hidden": "true", text: "Example" }) : null]);
+          placeholder: "Not on " + (admin ? "their" : "your") + " website", title: tip,
+          oninput: function () { on(this.value); touched(); } }, attrs))]);
     }
     function row(label, key, kids) {
       var bad = problems[key];
@@ -308,7 +307,7 @@
         h("div", { class: "swi-table" }, fields.map(function (k) {
           var c = CONTACT[k];
           return row([c[0]], k, [cell(k, draft.contact[k], { type: c[1], autocomplete: c[2], maxlength: k === "address" ? 200 : 120 }, function (v) { draft.contact[k] = v; },
-            null, "The " + c[0].toLowerCase() + " " + (admin ? "their" : "your") + " website shows. Click to change it.")]);
+            "The " + c[0].toLowerCase() + " " + (admin ? "their" : "your") + " website shows. Click to change it.")]);
         }))]);
     }
     function socialCard() {
@@ -317,7 +316,7 @@
         h("div", { class: "swi-table soc" }, draft.social.map(function (x, i) {
           var b = brandOf(x.name);
           return row([logo(x.name), h("span", { text: x.name })], "u" + i, [svg(tick), cell("u" + i, x.url, { type: "text", inputmode: "url", autocapitalize: "off", autocomplete: "off", spellcheck: "false", maxlength: 300 },
-            function (v) { x.url = v; }, b ? b.ph : "yourpage.com", "The link to " + (admin ? "their " : "your ") + x.name + " page. Paste it here, like " + (b ? b.ph : "yourpage.com") + ".")]);
+            function (v) { x.url = v; }, "The link to " + (admin ? "their " : "your ") + x.name + " page. Paste it here, like " + (b ? b.ph : "yourpage.com") + ".")]);
         }))]);
     }
     // Admin only: the clock the website uses for "Open now", beside the Hours heading.
@@ -331,20 +330,63 @@
     function googleCard() {
       if (!admin) return linked() ? listingCard({ name: google && google.name || "Your Google listing", address: google && google.address || "" }) : null;
       if (!o.googleKey) return null;
-      var g = info.google, list = null;
-      if (!g) {
-        if (found) list = h("ul", { class: "swi-found" }, found.length ? found.map(function (p) {
-          return h("li", {}, [h("div", {}, [h("b", { text: p.name }), h("small", { text: p.address })]),
-            h("button", { class: "swi-btn quiet sm", type: "button", text: "Use this", onclick: function () { found = null; send("/google-link", { placeId: p.id, name: p.name, address: p.address }, function (d) { info.google = d.info.google; google = d.google; draw(); }); } })]);
-        }) : [h("li", { text: "Google found no business by that name. Add the town." })]);
-        var q = h("input", { class: "swi-in", id: "swi-gq", type: "search", placeholder: "Business name and town", "aria-label": "Business name and town", "data-k": "gq", onkeydown: function (e) { if (e.key === "Enter") { e.preventDefault(); find(); } } });
-        var find = function () { send("/google-find", { q: q.value }, function (d) { found = d.places; draw(); }); };
-        return h("section", { class: "swi-card swi-g", "aria-label": "Google listing" }, [
-          h("div", { class: "swi-g-id" }, [svg(ICON.google), h("div", {}, [h("b", { text: "Link their Google listing" }), h("small", { text: "To fill this page in from Google and show their Google rating. Nothing is changed on Google." })])]),
-          h("div", { class: "swi-find" }, [q, h("button", { class: "swi-btn quiet", type: "button", text: "Find on Google", onclick: find })]), list]);
-      }
-      return listingCard(g);
+      return info.google ? listingCard(info.google) : findCard();
     }
+    // Not linked yet: a search box that starts with their name and town and asks Google at once, so the right listing is
+    // usually first on the list. A link pasted from Google (Share on their listing) works too. Each match shows its kind
+    // of business, rating and a link to see it on Google, and the one at the address their website gives is marked.
+    function findCard() {
+      if (gq === null) { gq = [o.name, town(info.contact.address || (typed.contact || {}).address)].filter(Boolean).join(", "); if (gq.length >= 3) { gBusy = true; Promise.resolve().then(function () { gBusy = false; findOnGoogle(); }); } }
+      var q = h("input", { class: "swi-in", id: "swi-gq", type: "search", value: gq, enterkeyhint: "search", autocomplete: "off", "data-k": "gq",
+        placeholder: "Business name and town, or their Google link", "aria-label": "Business name and town, or a link to their Google listing", "aria-describedby": "swi-gq-tip",
+        title: "Type their name and town, like TVIS Construction, Hixson. Or open their listing on Google, press Share, copy the link and paste it here.",
+        oninput: function () { gq = this.value; }, onkeydown: function (e) { if (e.key === "Enter") { e.preventDefault(); findOnGoogle(); } } });
+      var list = null;
+      if (gFound) {
+        var home = street(info.contact.address || (typed.contact || {}).address);
+        var rows = gFound.places.map(function (p) { return { p: p, here: !!home && street(p.address) === home }; });
+        rows.sort(function (a, b) { return b.here - a.here; });
+        list = rows.length ? h("ul", { class: "swi-found", "aria-label": "Matches on Google" }, rows.map(function (r) { return foundRow(r.p, r.here); }))
+          : h("p", { class: "swi-none", role: "status", text: "Google found nothing for “" + gFound.q + "”. Try fewer words or add the town, or paste the link to their listing." });
+      }
+      return h("section", { class: "swi-card swi-g swi-gfind", "aria-label": "Google listing", "aria-busy": gBusy ? "true" : null }, [
+        h("div", { class: "swi-g-id" }, [svg(ICON.google), h("div", {}, [h("b", { text: "Link their Google listing" }), h("small", { text: "To fill this page in from Google and show their Google rating. Nothing is changed on Google." })])]),
+        h("div", { class: "swi-find" }, [q, h("button", { class: "swi-btn quiet", type: "button", "data-k": "gfind", disabled: gBusy, text: gBusy ? "Searching…" : "Search Google",
+          title: "Look for this business on Google", onclick: findOnGoogle })]),
+        gFound && !gFound.places.length && !gErr ? h("span", { id: "swi-gq-tip", hidden: true }) : h("p", { class: "swi-tip", id: "swi-gq-tip" }, gErr ? [h("span", { class: "swi-err", role: "alert", text: gErr })]
+          : [gFound && gFound.places.length ? (gFound.by === "link" ? "From the link you pasted. " : gFound.places.length === 1 ? "1 match. " : gFound.places.length + " matches. ") : "",
+            gFound ? "Not the right one? Add the street, or paste the link from Share on their Google listing." : "Their name and town, or the link from Share on their Google listing."]),
+        list]);
+    }
+    function foundRow(p, here) {
+      var facts = [p.kind ? h("span", { text: p.kind }) : null,
+        typeof p.rating === "number" ? h("span", { class: "swi-rate" }, [h("span", { class: "swi-star", "aria-hidden": "true", text: "★" }), p.rating.toFixed(1) + " (" + p.count + (p.count === 1 ? " review)" : " reviews)")])
+          : h("span", { text: "No reviews yet" }),
+        p.maps ? h("a", { href: p.maps, target: "_blank", rel: "noopener", text: "See on Google", title: "Open this listing on Google Maps in a new tab, to be sure it's theirs" }) : null].filter(Boolean);
+      return h("li", { class: here ? "here" : null }, [
+        h("div", { class: "swi-fd" }, [h("b", { text: p.name }), h("small", { text: p.address }),
+          here ? h("span", { class: "swi-tag", title: "The address on this listing is the one their website gives", text: "Same address as their website" }) : null,
+          h("p", { class: "swi-lk-more" }, facts)]),
+        h("button", { class: "swi-btn " + (here ? "sm" : "quiet sm"), type: "button", text: "Link this one", disabled: !!busy,
+          title: "Link " + p.name + " at " + p.address + ". You can unlink it later.",
+          onclick: function () { send("/google-link", { placeId: p.id, name: p.name, address: p.address }, function (d) { info.google = d.info.google; google = d.google; gFound = null; draw(); }); } })]);
+    }
+    // Asks SW Core to search Google for what is in the box; the box keeps what was typed.
+    function findOnGoogle() {
+      var q = String(gq || "").trim();
+      if (gBusy) return;
+      if (q.length < 3) { gErr = "Type the business name and town, or paste the link to their Google listing."; return draw(); }
+      gBusy = true; gErr = ""; draw();
+      var keep = document.activeElement && document.activeElement.getAttribute("data-k");
+      o.call("/google-find", { q: q }).then(function (d) {
+        gBusy = false;
+        if (d && d.ok) gFound = { q: q, places: d.places || [], by: d.by }; else { gFound = null; gErr = (d && d.error) || "Google didn't answer just now. Try again in a minute."; }
+        draw(); var el = keep && box.querySelector('[data-k="' + keep + '"]'); if (el) el.focus();
+      }, function () { gBusy = false; gErr = "That didn't reach SW Core. Check your internet and try again."; draw(); });
+    }
+    // "1329 Gadd Rd, Hixson, TN 37343" -> "Hixson, TN" (the town, to search with), and -> "1329 gadd" (to match a listing by).
+    function town(a) { var p = String(a || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean); return p.length > 1 ? p.slice(1).join(", ").replace(/\s*\d{5}(-\d{4})?$/, "").replace(/,\s*(USA|United States)$/i, "") : ""; }
+    function street(a) { var m = String(a || "").toLowerCase().match(/^\s*(\d+[a-z]?)\s+([a-z0-9]+)/); return m ? m[1] + " " + m[2] : ""; }
     // A linked listing: its name, address, rating and Maps link, and Fill in from Google (and Unlink in the admin).
     function listingCard(g) {
       return h("section", { class: "swi-card swi-g", "aria-label": "Google listing" }, [
@@ -353,7 +395,7 @@
           h("button", { class: "swi-btn quiet", type: "button", "data-k": "gfill", disabled: !!busy, title: "Put Google's phone, address, hours and listing link in the boxes below, marked, to check before you save. Nothing is changed on Google.",
             onclick: fillFromGoogle }, [svg(ICON.google), h("span", { text: busy === "google" ? "Asking Google…" : "Fill in from Google" })]),
           admin ? h("button", { class: "swi-link", type: "button", "data-k": "gunlink", text: "Unlink", title: "Stop using this listing for Fill in from Google and the Google rating", disabled: !!busy,
-            onclick: function () { send("/google-link", { placeId: "" }, function () { delete info.google; google = null; draw(); }); } }) : null])]);
+            onclick: function () { send("/google-link", { placeId: "" }, function () { delete info.google; google = null; gFound = null; gq = null; draw(); }); } }) : null])]);
     }
     // The rating and Maps link inside the Google card, once Google has answered (in the portal, its name and address too).
     function drawGoogle() {

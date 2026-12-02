@@ -5,7 +5,11 @@
   const framed = window.self !== window.top;           // true inside a preview frame
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let MAIL = 'snipandsproutco@gmail.com';              // her saved email takes its place when info.js has it
-  document.addEventListener('sw-info', (e) => { const saved = e.detail && e.detail.contact && e.detail.contact.email; if (saved) MAIL = saved; });
+  document.addEventListener('sw-info', (e) => {
+    const c = (e.detail && e.detail.contact) || {};
+    if (c.email) MAIL = c.email;
+    if (c.phone) $$('[data-phone-spot]').forEach((el) => { el.hidden = false; });
+  });
   const mail = (subject, body) => 'mailto:' + MAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
   const go = (href) => { if (framed) window.open(href, '_blank', 'noopener'); else location.href = href; };
   // A round pause and play button for something that moves by itself; change(held) is told each time it is pressed.
@@ -22,6 +26,9 @@
   };
 
   $$('[data-year]').forEach((el) => { el.textContent = new Date().getFullYear(); });
+  // One quiet line that screen readers read out when something changes without the page moving.
+  const said = document.createElement('p'); said.className = 'sr'; said.setAttribute('role', 'status'); document.body.append(said);
+  const say = (words) => { said.textContent = ''; setTimeout(() => { said.textContent = words; }, 60); };
 
   /* ---------- entrances ---------- */
   const ins = $$('[data-in]');
@@ -39,7 +46,7 @@
   const shop = $('[data-shop-scene]');
   if (shop && !calm && 'IntersectionObserver' in window && 'getAnimations' in Element.prototype) {
     const still = $('img', shop);
-    fetch(still.currentSrc || still.src)
+    fetch(still.currentSrc || still.src, { cache: 'force-cache' })
       .then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status))))
       .then((text) => {
         const art = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement;
@@ -134,6 +141,7 @@
       pics.forEach((p, k) => p.classList.toggle('is-on', k === i));
       cap.setAttribute('aria-live', byHand ? 'polite' : 'off');
       cap.textContent = pics[i].dataset.cap;
+      frame.setAttribute('aria-label', pics[i].alt + '. Show the next photo');
     };
     const play = () => { clearInterval(timer); if (seen && !held) timer = setInterval(() => { if (!document.hidden) next(false); }, 3200); };
     frame.addEventListener('click', () => { next(true); play(); });
@@ -181,6 +189,41 @@
     lb.addEventListener('close', () => items[at].focus());
   }
 
+  /* ---------- the next workshop ----------
+     The pages carry both the next workshop (data-ws-next) and the words for between workshops (data-ws-between).
+     The day after the workshop in build.mjs has ended, the between words show, even on a page built before. When
+     Dani has a class with a date ahead in her shop list, its name, day, time, price and checkout fill the next
+     workshop parts instead, so a new date shows without a rebuild. */
+  const wsEnd = $('[data-ws-end]');
+  if (wsEnd) {
+    const show = (next) => {
+      $$('[data-ws-next]').forEach((el) => { el.hidden = !next; });
+      $$('[data-ws-between]').forEach((el) => { el.hidden = next; });
+      const band = $('#workshop'); if (band) band.setAttribute('aria-labelledby', next ? 'ws-title' : 'ws-title-b');
+    };
+    if (new Date(wsEnd.dataset.wsEnd) < new Date()) show(false);
+    const api = $('script[data-api][src$="shop.js"]');
+    if (api) fetch(api.dataset.api + '/api/shop?site=' + encodeURIComponent(api.dataset.site)).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      // A class's date is the shop's own local time, written 2026-12-06T13:00.
+      const at = (x) => { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(x.when || ''); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : null; };
+      const next = ((d && d.ok && d.items) || []).filter((x) => x.kind === 'class' && !x.soldOut && at(x) > new Date()).sort((a, b) => at(a) - at(b))[0];
+      if (!next) return;
+      const when = at(next), cents = [next.price, ...(next.options || []).flatMap((o) => (o.choices || []).map((c) => c.price))].filter((n) => n != null);
+      const words = {
+        title: next.name,
+        day: when.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
+        time: when.toLocaleTimeString('en-US', { hour: 'numeric', minute: when.getMinutes() ? '2-digit' : undefined }),
+        from: cents.length ? '$' + (Math.min(...cents) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }) : '',
+      };
+      Object.entries(words).forEach(([k, v]) => { if (v) $$(`[data-ws-f="${k}"]`).forEach((el) => { el.textContent = v; }); });
+      // its own calendar link; the .ics file belongs to the workshop the site was built with
+      const end = new Date(when.getTime() + 3600000), z = (t) => t.toISOString().replace(/[-:]|\.\d{3}/g, '');
+      $$('[data-ws-gcal]').forEach((a) => { const u = new URL(a.href); u.searchParams.set('text', next.name + ' at Snip & Sprout Co.'); u.searchParams.set('dates', z(when) + '/' + z(end)); a.href = u.href; });
+      $$('[data-ics]').forEach((a) => a.remove());
+      show(true);
+    }).catch(() => {});
+  }
+
   /* ---------- copy the address ---------- */
   $$('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
     const text = b.dataset.copy, was = b.textContent; let ok = false;
@@ -189,6 +232,7 @@
       try { ok = document.execCommand('copy'); } catch (e2) { ok = false; } t.remove();
     }
     b.textContent = ok ? 'Copied. See you soon!' : text; setTimeout(() => { b.textContent = was; }, 2600);
+    say(ok ? 'Address copied' : 'The address is ' + text);
   }));
 
   /* ---------- private event inquiry ---------- */
@@ -197,11 +241,35 @@
     minus.addEventListener('click', () => { input.value = Math.max(1, (+input.value || 1) - 1); });
     plus.addEventListener('click', () => { input.value = (+input.value || 0) + 1; });
   });
+  /* The inquiry goes straight to Dani through Stray Wolf's website form (SW Core) while that form is On for her:
+     the message reaches her inbox and her Client Portal, and a thank-you shows here. While it is Testing the email
+     opens as before and a copy goes to Stray Wolf only. Off, or the service can't be reached: the email opens,
+     with everything filled in. */
   const inq = $('[data-inquiry]');
-  if (inq) inq.addEventListener('submit', (e) => {
-    e.preventDefault(); const f = new FormData(inq);
-    go(mail('Private event: ' + f.get('occasion'), ['Hi Dani!', '', 'I’d like to plan a private event.', '', 'Name: ' + f.get('name'), 'Email: ' + f.get('email'), 'Occasion: ' + f.get('occasion'), 'Guests: ' + (f.get('guests') || '?'), 'Dates: ' + (f.get('dates') || '?'), '', f.get('notes') || ''].join('\n')));
-  });
+  if (inq) {
+    const api = inq.dataset.api, site = inq.dataset.site, opened = Date.now();
+    const note = $('[data-inquiry-note]'), done = $('[data-inquiry-done]'), fail = $('[data-inquiry-fail]'), send = $('button[type="submit"]', inq);
+    let state = '';
+    if (api && site) fetch(api + '/api/form?site=' + encodeURIComponent(site)).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      state = (d && d.ok && d.state) || '';
+      if (state === 'on' && note) note.textContent = 'Goes straight to Dani. She’ll write back by email.';
+    }).catch(() => {});
+    const rows = (f) => [['Name', f.get('name')], ['Email', f.get('email')], ['Occasion', f.get('occasion')], ['Guests', f.get('guests')], ['Dates', f.get('dates')], ['Notes', f.get('notes')]].filter(([, v]) => v);
+    const email = (f) => go(mail('Private event: ' + f.get('occasion'), ['Hi Dani!', '', 'I’d like to plan a private event.', '', ...rows(f).filter(([k]) => k !== 'Notes').map(([k, v]) => k + ': ' + v), '', f.get('notes') || ''].join('\n')));
+    const post = (f) => fetch(api + '/api/form?site=' + encodeURIComponent(site), { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ms: Date.now() - opened, website: f.get('website') || '', page: location.pathname, title: 'private event inquiry', fields: rows(f), files: [] }) })
+      .then((r) => r.json().then((d) => { if (!r.ok || !d || !d.ok) throw new Error(r.status); }));
+    inq.addEventListener('submit', (e) => {
+      e.preventDefault(); const f = new FormData(inq); fail.hidden = true;
+      if (state === 'test') post(f).catch(() => {});
+      if (state !== 'on') { email(f); return; }
+      send.disabled = true; const was = send.innerHTML; send.textContent = 'Sending…';
+      post(f).then(() => { inq.hidden = true; if (note) note.hidden = true; done.hidden = false; done.focus(); })
+        .catch(() => { fail.hidden = false; send.disabled = false; send.innerHTML = was; });
+    });
+    const again = $('[data-inquiry-email]');
+    if (again) again.addEventListener('click', () => email(new FormData(inq)));
+  }
 
   /* ---------- Home: her Google rating. SW Core reads her listing once a day (GET /api/reviews); with no answer
      the section keeps its typed line and its one link ---------- */
@@ -227,7 +295,17 @@
   // Those are also the ids of the shelf windows at the top (where the shop manager's See it there points), so
   // the browser first jumps to the window; once the page has loaded this moves on down to the open tab.
   const map = { '#kits': 'kit', '#tbar': 'tbar', '#pbar': 'pbar' };
-  const tab = () => { const r = map[location.hash] && document.getElementById('sns-t-' + map[location.hash]); if (r) { r.checked = true; const s = document.getElementById('shop'); if (s) s.scrollIntoView(); } };
+  // The shelf is the picker: the window for the open tab is marked, and stays so when the shop list hands a hidden
+  // item's turn to the next one.
+  const mark = () => $$('.picks .pick').forEach((a) => {
+    const r = document.getElementById('sns-t-' + map[a.getAttribute('href')]);
+    if (r && r.checked) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+  });
+  const tab = () => { const r = map[location.hash] && document.getElementById('sns-t-' + map[location.hash]); if (r) { r.checked = true; const s = document.getElementById('shop'); if (s) s.scrollIntoView(); } mark(); };
+  $$('.picks .pick').forEach((a) => a.addEventListener('click', (e) => {   // a second press of the same window still opens it
+    if (a.getAttribute('href') === location.hash) { e.preventDefault(); tab(); }
+  }));
+  document.addEventListener('change', (e) => { if (e.target.name === 'sns-tab') mark(); });
   tab(); window.addEventListener('hashchange', tab);
   if (document.readyState === 'complete') tab(); else window.addEventListener('load', tab, { once: true });
 
