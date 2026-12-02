@@ -10,7 +10,9 @@
  *
  * Settings on the script tag:
  *   data-site   the client's short name in the admin (required)
- *   data-api    the service, if it ever moves (default https://site-notes.jsglisson.workers.dev)
+ *   data-api    the service, if it ever moves (default https://straywolftech.com/core, SW Core's home)
+ *   data-api-backup  asked when data-api doesn't answer as SW Core (default for straywolftech.com/core:
+ *               https://site-notes.jsglisson.workers.dev, SW Core's Cloudflare address)
  *
  * Mark the spots to fill with data-info:
  *   data-info="hours"       a list of hours. Its rows are the elements with data-days ("1,2" = Mon and Tue,
@@ -40,12 +42,22 @@
  * The page's Google copy (a <script type="application/ld+json"> with openingHoursSpecification) is kept in step:
  * the hours, the special days, and the email, phone and address it already names.
  * After each fill the page hears a "sw-info" event (detail = the info); window.SWInfo has the helpers below.
- * The page's policy must allow the service: connect-src https://site-notes.jsglisson.workers.dev
+ * The page's policy must allow the service: connect-src https://straywolftech.com/core/ https://site-notes.jsglisson.workers.dev
  * This file must stay the same on every client site (and beside the editor, kit/info/editor.js, which uses it).
  */
 (function () {
   var me = document.currentScript, set = me ? me.dataset : {};
-  var API = String(set.api || "https://site-notes.jsglisson.workers.dev").replace(/\/+$/, ""), SITE = set.site || "";
+  var API = String(set.api || "https://straywolftech.com/core").replace(/\/+$/, ""), SITE = set.site || "";
+  // SW Core's backup address (data-api-backup; for https://straywolftech.com/core it is its Cloudflare address). A read
+  // that gets no answer, or an answer that isn't SW Core's data (a web page, a filter's block page), is asked there once.
+  // SW Core's own answer, even a no, is final. Resolves with the data, or null.
+  var BACKUP = String(set.apiBackup || (API === "https://straywolftech.com/core" ? "https://site-notes.jsglisson.workers.dev" : "")).replace(/\/+$/, "");
+  function read(path) {
+    var ask = function (at) { return fetch(at + path).then(function (r) {   // undefined: what answered wasn't SW Core
+      return /json/i.test(r.headers.get("content-type") || "") ? r.json().then(function (d) { return r.ok ? d : null; }) : undefined; }); };
+    return ask(API).then(function (d) { return d === undefined && BACKUP ? ask(BACKUP) : d; }, function (e) { if (!BACKUP) throw e; return ask(BACKUP); })
+      .then(function (d) { return d || null; });
+  }
   var DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   var WEEK = [1, 2, 3, 4, 5, 6, 0];                     // the order a week is shown in: Monday first
   var SCHEMA_DAY = "https://schema.org/";
@@ -210,7 +222,7 @@
     var typed = document.querySelector("script[data-info-fallback]"), fallback = null;
     if (typed) { try { fallback = JSON.parse(typed.textContent); paint(fallback); } catch (e) {} }
     // Contact details can be saved before any hours are: the typed week then stays, so "Open now" keeps turning over.
-    fetch(API + "/api/info?site=" + encodeURIComponent(SITE)).then(function (r) { return r.ok ? r.json() : null; })
+    read("/api/info?site=" + encodeURIComponent(SITE))
       .then(function (d) { if (!d || !d.ok) return; if (!d.hours && fallback && fallback.hours) d.hours = fallback.hours; paint(d); }, function () {});
     // "Open now" turns over by itself while the page stays open.
     setInterval(function () { if (shown) { var t = now(shown.tz); paintStatus(shown, t); } }, 30000);

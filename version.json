@@ -1,6 +1,7 @@
 {
-  "version": "V7.35",
+  "version": "V7.36",
   "changes": [
+    { "version": "V7.36", "date": "2026-12-02", "note": "The Client Portal, the shop list, the event inquiry form, the Google rating and your business info now reach Stray Wolf at straywolftech.com/core, Stray Wolf's own address, so they work on networks that block the old one. If straywolftech.com/core can't be reached, they use the old address instead, so nothing stops working. Nothing else changes on this website." },
     { "version": "V7.35", "date": "2026-12-02", "note": "Client Portal: Photos and Business info are now pages of their own in the menu, right after Website info. On Photos, send photos with a few words on each, and say where one goes only if you want to. Business info holds your hours, holidays, contact info and social pages, ready to change right there. Nothing else changes on this website." },
     { "version": "V7.34", "date": "2026-12-02", "note": "Client Portal: where your form's emails go is one box per address, with Add another email and a remove button on each, and each one is checked before saving. Holidays and special days lists the coming holidays as rows you add with one tap. Nothing else changes on this website." },
     { "version": "V7.33", "date": "2026-12-01", "note": "Client Portal: pages of the website open faster, because the portal now loads only on your portal page and in Edit mode. On the portal: the login box sits above the footer on tall screens, a message's check button says Done, empty social pages say Not on your website, the shop list's filters are simpler (one Needs a fix filter), and an item's ... menu can move it up or down. Nothing else changes on this website." },

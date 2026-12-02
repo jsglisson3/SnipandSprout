@@ -1,5 +1,5 @@
 /*!
- * site-notes.js  ·  Stray Wolf Technology  ·  v3
+ * site-notes.js  ·  Stray Wolf Technology  ·  v4
  *
  * This file is small on purpose: on a visitor's page it is only the hidden door. It loads site-notes-app.js (next to
  * it) when the portal is needed: on the client's own page (data-hub), in Edit mode, and for "Show me on the site".
@@ -10,7 +10,7 @@
  *
  * On every page of the client's site:
  *   <script src="/js/site-notes.js" data-site="cedar-street"
- *           data-api="https://YOUR-SERVICE.workers.dev" defer></script>
+ *           data-api="https://straywolftech.com/core" defer></script>
  *
  * On the client's own page (/portal/index.html: login + their boxes + the
  * Edit mode button) the same tag plus:
@@ -21,7 +21,9 @@
  *
  * Options:
  *   data-site       the client's short name (must match the admin page)
- *   data-api        the service address, or "demo" to try it with no service
+ *   data-api        the service address (SW Core: https://straywolftech.com/core), or "demo" to try it with no service
+ *   data-api-backup the address to try when data-api doesn't answer as SW Core. For https://straywolftech.com/core it
+ *                   is https://site-notes.jsglisson.workers.dev unless this says otherwise.
  *                   (demo password: wolf). Left out, the login says the page isn't set up.
  *   data-to         who the notes go to (default: Stray Wolf)
  *   data-hub        this page is the client's own page (and the password page)
@@ -129,7 +131,7 @@
 (function () {
   "use strict";
   var S = document.currentScript; if (!S) return;
-  var APP_V = "3";   // bump with every change to site-notes-app.js, so browsers and phones fetch the new copy
+  var APP_V = "4";   // bump with every change to site-notes-app.js, so browsers and phones fetch the new copy
   var SITE = (S.getAttribute("data-site") || "site").toLowerCase(), K = "swn:" + SITE + ":";
   var IS_HUB = S.hasAttribute("data-hub") || S.hasAttribute("data-login");
   var LOGIN_URL = S.getAttribute("data-login-url") || "/portal/";

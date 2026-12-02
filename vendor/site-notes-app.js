@@ -1,5 +1,5 @@
 /*!
- * site-notes-app.js  ·  Stray Wolf Technology  ·  v3
+ * site-notes-app.js  ·  Stray Wolf Technology  ·  v4
  *
  * The Client Portal and Edit mode: everything site-notes.js describes, except the hidden door. site-notes.js (the
  * tag on every page, with all its options) loads this file from the same folder only when it is needed: on the
@@ -12,6 +12,9 @@
   var SITE = (S.getAttribute("data-site") || "site").toLowerCase();
   var API = (S.getAttribute("data-api") || "").replace(/\/+$/, "");   // "demo" only when it says so
   var DEMO = API === "demo";
+  // SW Core's backup address (data-api-backup; for https://straywolftech.com/core it is its Cloudflare address), asked
+  // when the first one doesn't answer as SW Core. See core() under "service".
+  var BACKUP = (S.getAttribute("data-api-backup") || (API === "https://straywolftech.com/core" ? "https://site-notes.jsglisson.workers.dev" : "")).replace(/\/+$/, "");
   var TO = S.getAttribute("data-to") || "Stray Wolf";
   var IS_HUB = S.hasAttribute("data-hub") || S.hasAttribute("data-login");
   var MODE = IS_HUB ? "hub" : "edit";   // hub = their own page; edit = Edit mode on the site
@@ -58,7 +61,7 @@
   // Log out: the service forgets the login too, then this browser does.
   function endSession() {
     var t = getToken() || (sessRead() || {}).t;
-    if (t && !DEMO) { try { fetch(API + "/api/logout", { method: "POST", headers: { authorization: "Bearer " + t }, body: "{}", keepalive: true }).catch(function () {}); } catch (e) {} }
+    if (t && !DEMO) { try { core("/api/logout", { method: "POST", headers: { authorization: "Bearer " + t }, body: "{}", keepalive: true }).catch(function () {}); } catch (e) {} }
     setToken(null); lsSet("on", null);
   }
 
@@ -814,13 +817,24 @@
 
   /* =========================================================== service */
 
+  // Every request to SW Core goes through here. It asks at API and once more at BACKUP when no answer came at all (a
+  // network that blocks the address) or what answered wasn't SW Core (a web page or a filter's block page: SW Core
+  // only ever answers with data, pictures or files); the backup is then used for the rest of this visit.
+  function core(path, init) {
+    var at = API;
+    return fetch(at + path, init).then(function (r) { if (BACKUP && at !== BACKUP && /^text\//i.test(r.headers.get("content-type") || "")) throw r; return r; })
+      .catch(function (e) {
+        if (!BACKUP || at === BACKUP) throw e;
+        return fetch(BACKUP + path, init).then(function (r) { if (API === at) API = BACKUP; return r; });
+      });
+  }
   function api(path, opts) {
     opts = opts || {};
     if (!API) return Promise.resolve({ ok: false, status: 0, error: "This page isn't set up yet. Please tell " + TO + "." });
     var headers = {};
     if (opts.token) { headers.authorization = "Bearer " + opts.token; touch(); }
     if (opts.type) headers["content-type"] = opts.type;
-    return fetch(API + path, { method: "POST", headers: headers, body: opts.raw || JSON.stringify(opts.body || {}) })
+    return core(path, { method: "POST", headers: headers, body: opts.raw || JSON.stringify(opts.body || {}) })
       .then(function (r) { return r.json().then(function (d) { d.status = r.status; return d; }, function () { return { ok: false, status: r.status, error: "Something went wrong on our end." }; }); },
             function () { return { ok: false, status: 0, error: "Your internet seems to be off." }; })
       .then(function (d) { if (d.status === 401 && opts.token) setToken(null); return d; });
@@ -1969,7 +1983,7 @@
     if (!key) return Promise.resolve("");
     if (sentUrls[key]) return sentUrls[key];
     var p = DEMO ? Promise.resolve(demoPic(key))
-      : fetch(API + "/api/my-photo", { method: "POST", headers: { authorization: "Bearer " + getToken() }, body: JSON.stringify({ key: key }) })
+      : core("/api/my-photo", { method: "POST", headers: { authorization: "Bearer " + getToken() }, body: JSON.stringify({ key: key }) })
           .then(function (r) { return r.ok ? r.blob() : null; })
           .then(function (b) { return b && b.size && !/json|text/.test(b.type || "") ? keepBlob(b) : ""; }, function () { return ""; });
     sentUrls[key] = p;
@@ -2945,7 +2959,7 @@
   // so their page's policy never needs SW Core's address for images, and kept for Photos below.
   function shopImage(path) {
     return spPics[path] = spPics[path] || (spDemo ? Promise.resolve(spDemo.image(path))
-      : fetch(API + path).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { return b ? keepBlob(b) : ""; }, function () { return ""; }));
+      : core(path, {}).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { return b ? keepBlob(b) : ""; }, function () { return ""; }));
   }
   // Photos: every item's photos in one .zip, each named after its item ("Plant Bar", "Plant Bar 2", ...).
   function shopPhotos(btn) {

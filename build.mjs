@@ -50,10 +50,14 @@ const C = {
   // Google link in Business info
   google: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Snip & Sprout Co. ' + ADDRESS),
   stray: 'https://straywolftech.com',
-  // Stray Wolf's Site Notes service: the Client Portal and the shop list both read from it.
+  // Stray Wolf's Site Notes service (SW Core): the Client Portal and the shop list both read from it. Every page asks it
+  // at api first and at backup when that gives no answer (a network that blocks one of the two addresses).
   site: 'snip-and-sprout',                              // her short name in Stray Wolf Admin
-  api: 'https://site-notes.jsglisson.workers.dev',
+  api: 'https://straywolftech.com/core',
+  backup: 'https://site-notes.jsglisson.workers.dev',
 };
+// What the security policy allows for SW Core: /core only as far as its own path, and the backup.
+const CORE_SRC = C.api + '/ ' + C.backup;
 
 // Her hours, email, address and social links are kept in Stray Wolf Admin and her portal (Business info), and
 // vendor/info.js puts them into every spot marked data-info. What is typed in this file is the fallback: it shows
@@ -210,9 +214,9 @@ const csp = (html) => {
     "default-src 'self'",
     `script-src 'self' ${sha256(JS_FLAG)}`,
     `style-src ${styleSrc.join(' ')}`,
-    `img-src 'self' data: blob: ${C.api}`,
+    `img-src 'self' data: blob: ${CORE_SRC}`,
     "font-src 'self'",
-    `connect-src 'self' ${C.api}`,
+    `connect-src 'self' ${CORE_SRC}`,
     "frame-src 'none'", "form-action 'self'", "base-uri 'self'", "object-src 'none'", "worker-src 'none'",
     'upgrade-insecure-requests',
   ].join('; ');
@@ -270,12 +274,12 @@ const head = (p) => `<!doctype html>
 
 // The Client Portal's script goes on every page: it is how Dani's Edit mode works on her own site, and
 // it makes the footer badge and the header logo the hidden doors to her portal (press and hold).
-const siteNotes = `<script src="site-notes.js" data-site="${C.site}" data-api="${PREVIEW ? 'demo' : C.api}" data-login-url="${PORTAL}" data-door-logo=".brand" data-caption-example="the new terrariums" defer></script>`;
+const siteNotes = `<script src="site-notes.js" data-site="${C.site}" data-api="${PREVIEW ? 'demo' : C.api}" data-api-backup="${C.backup}" data-login-url="${PORTAL}" data-door-logo=".brand" data-caption-example="the new terrariums" defer></script>`;
 // Her business info (vendor/info.js) fills every spot marked data-info: hours, open now, holidays, email, address
 // and social links. The line before it on each page is the typed week, for when the service can't be reached.
-const info = `<script src="info.js" data-site="${C.site}" data-api="${C.api}" defer></script>`;
+const info = `<script src="info.js" data-site="${C.site}" data-api="${C.api}" data-api-backup="${C.backup}" defer></script>`;
 // The shop list (vendor/shop.js) fills every [data-shop] box from the items kept in Stray Wolf Admin.
-const shopList = `<script src="shop.js" data-site="${C.site}" data-api="${C.api}" data-book="Reserve your spot" defer></script>`;
+const shopList = `<script src="shop.js" data-site="${C.site}" data-api="${C.api}" data-api-backup="${C.backup}" data-book="Reserve your spot" defer></script>`;
 
 const foot = (p) => `<footer class="foot">
 <div class="shop-scene" data-shop-scene><img src="shop-scene.svg" alt="" width="2400" height="214" loading="lazy" decoding="async"></div>
@@ -527,7 +531,7 @@ ${course({ key: 'faq', title: 'A few questions we get all the time…',
   ${slipBetween}
 </div></section>
 
-<section class="slips" aria-labelledby="rev-title" data-reviews data-site="${C.site}" data-api="${PREVIEW ? '' : C.api}"><div class="wrap">
+<section class="slips" aria-labelledby="rev-title" data-reviews data-site="${C.site}" data-api="${PREVIEW ? '' : C.api}" data-api-backup="${C.backup}"><div class="wrap">
   <div class="section-head">
     <p class="kicker" data-in>Google reviews</p>
     <h2 class="display" id="rev-title" data-in>Plant parent love</h2>
@@ -667,7 +671,7 @@ ${RECENT.map(([name, when]) => `      <li><span>${name}</span><span>${when}</spa
 ${course({ key: 'priv', id: 'private', title: 'Gather your favorite people',
   pic: { src: 'ig-group.webp', w: 1100, h: 1952, alt: 'A private workshop group around the table, holding their terrariums', pos: '50% 46%' } }, `    <p data-in>We host private workshops for birthdays, bridal showers, team building, client appreciation gatherings, and more. We’ll bring the plants, supplies, and instructions. You simply gather your guests!</p>
     <div class="panel" data-in>
-      <form class="form" data-inquiry data-api="${PREVIEW ? '' : C.api}" data-site="${C.site}" action="mailto:${C.email}">
+      <form class="form" data-inquiry data-api="${PREVIEW ? '' : C.api}" data-api-backup="${C.backup}" data-site="${C.site}" action="mailto:${C.email}">
         <label class="hp" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label>
         <label>Your name<input name="name" autocomplete="name" required></label>
         <label>Email<input name="email" type="email" autocomplete="email" required></label>
@@ -875,6 +879,7 @@ const photoList = [...sitePhotos].map(([src, { alt, pages }]) =>
 writeFileSync(dist + 'portal/index.html', secure(read('src/portal.html')
   .replaceAll('{{site}}', C.site)
   .replaceAll('{{api}}', PREVIEW ? 'demo' : C.api)
+  .replaceAll('{{backup}}', C.backup)
   .replaceAll('{{home}}', PORTAL_HOME)
   .replace('{{week}}', WEEK.map(([open, close]) => open + '-' + close).join(','))
   .replace('{{photos}}', photoList)));

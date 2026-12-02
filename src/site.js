@@ -12,6 +12,14 @@
   });
   const mail = (subject, body) => 'mailto:' + MAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
   const go = (href) => { if (framed) window.open(href, '_blank', 'noopener'); else location.href = href; };
+  // Stray Wolf's service, SW Core, at the address on el (data-api). When no answer comes, or what answers isn't SW Core
+  // (a web page, a filter's block page), it is asked once more at data-api-backup, which is then used for the visit.
+  let coreBackup = false;
+  const core = (el, path, init) => {
+    const backup = el.dataset.apiBackup || '', at = coreBackup && backup ? backup : el.dataset.api;
+    return fetch(at + path, init).then((r) => { if (backup && at !== backup && /^text\//i.test(r.headers.get('content-type') || '')) throw r; return r; })
+      .catch((e) => { if (!backup || at === backup) throw e; return fetch(backup + path, init).then((r) => { coreBackup = true; return r; }); });
+  };
   // A round pause and play button for something that moves by itself; change(held) is told each time it is pressed.
   const pauseButton = (cls, what, change) => {
     const btn = document.createElement('button'); let held = false;
@@ -203,7 +211,7 @@
     };
     if (new Date(wsEnd.dataset.wsEnd) < new Date()) show(false);
     const api = $('script[data-api][src$="shop.js"]');
-    if (api) fetch(api.dataset.api + '/api/shop?site=' + encodeURIComponent(api.dataset.site)).then((r) => (r.ok ? r.json() : null)).then((d) => {
+    if (api) core(api, '/api/shop?site=' + encodeURIComponent(api.dataset.site)).then((r) => (r.ok ? r.json() : null)).then((d) => {
       // A class's date is the shop's own local time, written 2026-12-06T13:00.
       const at = (x) => { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(x.when || ''); return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : null; };
       const next = ((d && d.ok && d.items) || []).filter((x) => x.kind === 'class' && !x.soldOut && at(x) > new Date()).sort((a, b) => at(a) - at(b))[0];
@@ -250,13 +258,13 @@
     const api = inq.dataset.api, site = inq.dataset.site, opened = Date.now();
     const note = $('[data-inquiry-note]'), done = $('[data-inquiry-done]'), fail = $('[data-inquiry-fail]'), send = $('button[type="submit"]', inq);
     let state = '';
-    if (api && site) fetch(api + '/api/form?site=' + encodeURIComponent(site)).then((r) => (r.ok ? r.json() : null)).then((d) => {
+    if (api && site) core(inq, '/api/form?site=' + encodeURIComponent(site)).then((r) => (r.ok ? r.json() : null)).then((d) => {
       state = (d && d.ok && d.state) || '';
       if (state === 'on' && note) note.textContent = 'Goes straight to Dani. She’ll write back by email.';
     }).catch(() => {});
     const rows = (f) => [['Name', f.get('name')], ['Email', f.get('email')], ['Occasion', f.get('occasion')], ['Guests', f.get('guests')], ['Dates', f.get('dates')], ['Notes', f.get('notes')]].filter(([, v]) => v);
     const email = (f) => go(mail('Private event: ' + f.get('occasion'), ['Hi Dani!', '', 'I’d like to plan a private event.', '', ...rows(f).filter(([k]) => k !== 'Notes').map(([k, v]) => k + ': ' + v), '', f.get('notes') || ''].join('\n')));
-    const post = (f) => fetch(api + '/api/form?site=' + encodeURIComponent(site), { method: 'POST', headers: { 'content-type': 'application/json' },
+    const post = (f) => core(inq, '/api/form?site=' + encodeURIComponent(site), { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ ms: Date.now() - opened, website: f.get('website') || '', page: location.pathname, title: 'private event inquiry', fields: rows(f), files: [] }) })
       .then((r) => r.json().then((d) => { if (!r.ok || !d || !d.ok) throw new Error(r.status); }));
     inq.addEventListener('submit', (e) => {
@@ -275,7 +283,7 @@
      the section keeps its typed line and its one link ---------- */
   const rev = $('[data-reviews]');
   const web = (u) => (/^https:\/\//.test(u || '') ? u : '');
-  if (rev && rev.dataset.api) fetch(rev.dataset.api + '/api/reviews?site=' + encodeURIComponent(rev.dataset.site)).then((r) => (r.ok ? r.json() : null)).then((d) => {
+  if (rev && rev.dataset.api) core(rev, '/api/reviews?site=' + encodeURIComponent(rev.dataset.site)).then((r) => (r.ok ? r.json() : null)).then((d) => {
     if (!d || !d.ok || !(d.rating > 0) || !(d.count > 0)) return;
     const rating = Math.round(d.rating * 10) / 10, stars = $('[data-reviews-stars]', rev), write = $('[data-reviews-write]', rev);
     stars.style.setProperty('--fill', rating * 20 + '%');

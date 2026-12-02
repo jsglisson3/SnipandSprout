@@ -11,7 +11,9 @@
  *
  * Settings on the script tag (all optional except data-site):
  *   data-site         the client's short name in the admin (required)
- *   data-api          SW Core, if it ever moves (default https://site-notes.jsglisson.workers.dev)
+ *   data-api          SW Core, if it ever moves (default https://straywolftech.com/core, SW Core's home)
+ *   data-api-backup   asked when data-api doesn't answer as SW Core (default for straywolftech.com/core:
+ *                     https://site-notes.jsglisson.workers.dev, SW Core's Cloudflare address)
  *   data-buy          the button's words for something to buy        (default "Buy")
  *   data-book         the button's words for a class or workshop     (default "Sign up")
  *   data-none         the line shown when nothing is for sale        (default "Nothing is for sale online right now. Please check back soon.")
@@ -31,12 +33,22 @@
  *   were (data-none on the script tag changes its words). The rest of the page is never touched.
  * Each item shows its photos (up to 5: swipe, or the arrows, to see the next), its price (a sale's price with the
  * regular one crossed out, and the sale's last day), its options (Size: S, M, L), and a tag for a sale, New or Featured.
- * The page's policy must allow SW Core: connect-src and img-src https://site-notes.jsglisson.workers.dev
+ * The page's policy must allow SW Core: connect-src and img-src https://straywolftech.com/core/ https://site-notes.jsglisson.workers.dev
  * This file must stay the same on every client site; per-site words go in the data- settings above.
  */
 (function () {
   var me = document.currentScript, set = me ? me.dataset : {};
-  var API = String(set.api || "https://site-notes.jsglisson.workers.dev").replace(/\/+$/, ""), SITE = set.site || "";
+  var API = String(set.api || "https://straywolftech.com/core").replace(/\/+$/, ""), SITE = set.site || "";
+  // SW Core's backup address (data-api-backup; for https://straywolftech.com/core it is its Cloudflare address). A read
+  // that gets no answer, or an answer that isn't SW Core's data (a web page, a filter's block page), is asked there once.
+  // SW Core's own answer, even a no, is final. Resolves with the data, or null.
+  var BACKUP = String(set.apiBackup || (API === "https://straywolftech.com/core" ? "https://site-notes.jsglisson.workers.dev" : "")).replace(/\/+$/, "");
+  function read(path) {
+    var ask = function (at) { return fetch(at + path).then(function (r) {   // undefined: what answered wasn't SW Core
+      return /json/i.test(r.headers.get("content-type") || "") ? r.json().then(function (d) { return r.ok ? d : null; }) : undefined; }); };
+    return ask(API).then(function (d) { return d === undefined && BACKUP ? ask(BACKUP) : d; }, function (e) { if (!BACKUP) throw e; return ask(BACKUP); })
+      .then(function (d) { return d || null; });
+  }
   var BUY = set.buy || "Buy", BOOK = set.book || "Sign up", NONE = set.none || "Nothing is for sale online right now. Please check back soon.", TAGS = { new: "New", featured: "Featured" };
   var GROUPS = 'ul, ol, nav, [role="radiogroup"], [role="tablist"], [role="list"]';   // what hides with its last item
   var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -214,7 +226,7 @@
   }
   function start() {
     var boxes = document.querySelectorAll("[data-shop]"); if ((!boxes.length && !document.querySelector("[data-shop-item]")) || !SITE) return;
-    fetch(API + "/api/shop?site=" + encodeURIComponent(SITE)).then(function (r) { return r.ok ? r.json() : null; })
+    read("/api/shop?site=" + encodeURIComponent(SITE))
       .then(function (d) {
         if (!d || !d.ok || !Array.isArray(d.items)) return;
         var used = spots(d.items), rest = d.items.filter(function (x) { return used.indexOf(x) < 0; });

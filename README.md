@@ -81,7 +81,9 @@ Cloudflare Workers and Pages app on GitHub still has this repository under Repos
 ## Security
 
 Each page carries a content security policy written by the build: nothing loads from anywhere but this site
-and the Site Notes service, and inline code is allowed by exact hash only. `src/_headers` adds HTTPS-only,
+and the Site Notes service (SW Core at https://straywolftech.com/core, only as far as that path, and its backup
+https://site-notes.jsglisson.workers.dev, which every page asks when the first gives no answer), and inline code is
+allowed by exact hash only. `src/_headers` adds HTTPS-only,
 no MIME sniffing, no framing by other sites, and keeps the `.pages.dev` copy out of search engines.
 
 ## Changing things
