@@ -127,6 +127,7 @@
     reply: ["M9 14L4 9l5-5", "M4 9h10.5a5.5 5.5 0 0 1 0 11H11"],
     mail: ["M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z", "M3 7l9 6 9-6"],
     clip: ["M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"],
+    clock: ["M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18z", "M12 7.5V12l3 2"],
     calendar: ["M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", "M16 3v4", "M8 3v4", "M3 10h18"],
     search: ["M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z", "M20 20l-4.1-4.1"],
     person: ["M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M4 21a8 8 0 0 1 16 0"],
@@ -399,6 +400,7 @@
     /* the Photos page: a whole page over their portal, with a Back button */
     ".pg{position:fixed;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#f4f2ee}",
     ".pg.note.photos{width:auto;max-width:none}",
+    ".pg.tab{position:static;inset:auto;overflow:visible;background:none;animation:none}.pg.tab .pg-top,.pg.tab .pg-in{max-width:none;padding-left:0;padding-right:0}.pg.tab .pg-top{padding-top:4px}.note.photos .thumbs.capt .t{align-content:start}",
     ".pg .dropcover{position:fixed!important;inset:10px!important}",
     ".pg-top,.pg-in{max-width:1040px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}",
     ".pg-top{padding-top:22px}",
@@ -655,6 +657,8 @@
     "  .pp-tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -8px 20px -16px rgb(36 34 31 / .5)}",
     "  .pp-tabs a{position:relative;flex:1 1 0;min-width:0;display:grid;justify-items:center;align-content:center;gap:3px;min-height:56px;padding:6px 2px;border-radius:10px;color:var(--muted);font:500 12.5px/1.1 var(--sw-text,system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif);text-decoration:none}",
     "  .pp-tabs a[aria-current]{color:var(--accent-text)}.pp-tabs .ic{width:22px;height:22px}",
+    "  .pp-tabs a>span:not(.pp-n){max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+    "  .pp-tabs:has(>a:nth-child(6)) a{font-size:11px;letter-spacing:-.01em;padding:6px 0}",   // six or seven pages: smaller names, so each fits
     "  .pp-tabs .pp-n{position:absolute;top:3px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px}",
     "  .sp{--swm-bottom:calc(65px + env(safe-area-inset-bottom,0px))}}",   // the shop's Save bar stays above the pages' bar
     "@media (max-width:640px){.sw-nav .nav-edit{padding:0 12px 0 10px;font-size:14.5px}}",
@@ -1196,7 +1200,7 @@
     box.textContent = "";
     box.hidden = !note.pics.length;
     note.caps = note.caps || {};
-    var withCaps = editable && note.pics.length && (note.pics.length <= CAPS_AT || note.showCaps || Object.keys(note.caps).length > 0);   // never hide words already typed
+    var withCaps = editable && note.pics.length && (note.pg || note.pics.length <= CAPS_AT || note.showCaps || Object.keys(note.caps).length > 0);   // never hide words already typed
     box.className = box.className.replace(/\s*capt\b/, "") + (withCaps ? " capt" : "");
     note.pics.forEach(function (id, k) {
       var img = h("img", { alt: note.caps[id] || "Photo " + (k + 1), title: note.caps[id] || "" });
@@ -1205,12 +1209,12 @@
         note.pics.splice(note.pics.indexOf(id), 1); delete note.caps[id]; picDel(id); save(); drawThumbs(note, box, true); refreshDrop(note);
       } }, [icon("x")]) : null]);
       var cap = withCaps ? h(note.photos ? "textarea" : "input", { class: "cap", rows: note.photos ? "2" : null, type: note.photos ? null : "text", maxlength: "140", autocomplete: "off", "aria-label": "What is photo " + (k + 1) + "? (optional)",
-        placeholder: k === 0 && !note.photos && CAPTION_EXAMPLE ? "What is this? For example: " + CAPTION_EXAMPLE : "What is this? (optional)",
+        placeholder: k === 0 && !note.photos && CAPTION_EXAMPLE ? "What is this? For example: " + CAPTION_EXAMPLE : note.pg ? "What is it? Where should it go? (optional)" : "What is this? (optional)",
         oninput: function () { var v = this.value.trim(); if (v) note.caps[id] = v; else delete note.caps[id]; img.alt = v || "Photo " + (k + 1); save(); } }) : null;
       if (cap) cap.value = note.caps[id] || "";
       box.appendChild(h("span", { class: "t", "data-id": id }, [ph, cap]));
     });
-    if (editable && note.pics.length > CAPS_AT && !note.showCaps)
+    if (editable && note.pics.length && !withCaps)
       box.appendChild(h("button", { class: "capts", type: "button", title: "Add a few words under each photo", text: "Say what these are (optional)",
         onclick: function () { note.showCaps = true; save(); drawThumbs(note, box, true); var f = box.querySelector(".cap"); if (f) f.focus(); } }));
   }
@@ -1308,14 +1312,14 @@
   // reach for the keyboard and a screen reader too. Only what this put out of reach comes back.
   var behind = [];
   function still() {
-    var over = !!(els.veil || els.lb || panel === "photos");
+    var over = !!(els.veil || els.lb || (panel === "photos" && !photosAsTab));
     document.documentElement.classList.toggle("swn-still", over);
     if (over === behind.length > 0) return;
     if (over) behind = [].filter.call(document.body.children, function (el) { return el !== host && !el.inert; });
     behind.forEach(function (el) { el.inert = over; });
     if (!over) behind = [];
   }
-  function topModal() { return els.lb ? els.lb.firstChild : els.veil ? els.veil.firstChild : panel === "photos" && els.note ? els.note.card : null; }
+  function topModal() { return els.lb ? els.lb.firstChild : els.veil ? els.veil.firstChild : panel === "photos" && !photosAsTab && els.note ? els.note.card : null; }
   function trapTab(e) {
     var box = topModal(); if (e.key !== "Tab" || !box) return;
     var f = Array.prototype.filter.call(box.querySelectorAll('button:not([disabled]),a[href],input:not([type="hidden"]):not([disabled]),textarea,[tabindex]:not([tabindex="-1"])'), function (x) { return x.getClientRects().length; });
@@ -1766,12 +1770,17 @@
     });
     return { list: list, more: tpl && tpl.getAttribute("data-more"), moreUrl: tpl && tpl.getAttribute("data-more-url") };
   }
-  function openPhotos(fromHistory) {
+  // tab: the portal's Photos page (photosTabStart) to draw it in, as a page of the portal; without one it is a page
+  // over the portal (Back closes it).
+  var photosTab = null, photosAsTab = false;
+  function openPhotos(fromHistory, tab) {
     var box = photosBox(); if (!box || busy) return;
-    remember(); closePanels();
-    panel = "photos";
+    if (!tab && photosTab) { if (fromHistory) showPage(photosTab.section); else goPage(photosTab.section); return; }   // Photos is a tab here: go to it
+    if (!tab) remember();
+    closePanels();
+    panel = "photos"; photosAsTab = !!tab;
     var phone = isPhone(), note;   // note: the photos being added, set by fresh() below
-    if (!fromHistory && location.hash !== "#photos") { try { history.pushState({ swnPhotos: 1 }, "", "#photos"); } catch (x) {} }
+    if (!tab && !fromHistory && location.hash !== "#photos") { try { history.pushState({ swnPhotos: 1 }, "", "#photos"); } catch (x) {} }
 
     // 1. new photos
     var thumbs = h("div", { class: "thumbs" });
@@ -1847,11 +1856,11 @@
         site.more ? h("p", { class: "pg-more" }, [site.more + " ", site.moreUrl ? h("a", { title: "Opens in a new tab", href: site.moreUrl, target: "_blank", rel: "noopener", text: "See them" }) : null]) : null]);
     }
 
-    var page = h("div", { class: "pg note photos", role: "dialog", "aria-modal": "true", "aria-label": "Your photos" }, [
+    var page = h("div", tab ? { class: "pg tab note photos", role: "region", "aria-label": "Your photos" } : { class: "pg note photos", role: "dialog", "aria-modal": "true", "aria-label": "Your photos" }, [
       h("div", { class: "dropcover", "aria-hidden": "true" }, [icon("photo"), h("b", { text: "Drop your photos here" })]),
       h("div", { class: "pg-top" }, [
-        h("button", { class: "pg-back", type: "button", title: "Go back", onclick: backFromPhotos }, [icon("back"), h("span", { text: pageOn ? pageLabel(pageOn) : "Back" })]),
-        h("h1", { text: "Your photos" }), h("p", { text: "Send " + TO + " new photos, and see the ones on your website." })]),
+        tab ? null : h("button", { class: "pg-back", type: "button", title: "Go back", onclick: backFromPhotos }, [icon("back"), h("span", { text: pageOn ? pageLabel(pageOn) : "Back" })]),
+        h("h1", { text: "Your photos" }), h("p", { text: "Send " + TO + " photos with a few words on each. Say where one goes if you like, or leave that to " + TO + "." })]),
       h("div", { class: "pg-in" }, [addSec, sentSec, siteSec])
     ]);
     var depth = 0;
@@ -1861,12 +1870,23 @@
     page.addEventListener("drop", function (e) { if (!hasFiles(e)) return; e.preventDefault(); e.stopPropagation(); depth = 0; page.classList.remove("dropping"); addPictures(e.dataTransfer.files); });
 
     els.note = { card: page, text: text, thumbs: thumbs, drop: drop, fields: [], page: true, fresh: fresh };
-    layer.appendChild(page);
+    (tab ? tab.layer : layer).appendChild(page);
     els.dock.hidden = true;
-    els.scrollWas = document.documentElement.style.overflow; document.documentElement.style.overflow = "hidden";
+    if (!tab) { els.scrollWas = document.documentElement.style.overflow; document.documentElement.style.overflow = "hidden"; }
     fresh();
     render(); still();
-    try { page.querySelector(".pg-back").focus({ preventScroll: true }); } catch (x) {}
+    if (!tab) try { page.querySelector(".pg-back").focus({ preventScroll: true }); } catch (x) {}
+  }
+  // The Photos tab: a page of the portal after Website info, for a portal with a Photos box. Its contents are drawn
+  // in a shadow root of its own, with this file's styles, so the website's own styles never reach them.
+  function photosTabStart() {
+    if (!photosBox() || document.getElementById("photos")) return;
+    var sec = h("section", { id: "photos", "data-page": "Photos", "data-page-about": "Send " + TO + " photos with a few words on each", "data-photos-tab": "", hidden: true });
+    var host2 = h("div", { "data-site-notes-photos": "" }), r2 = host2.attachShadow({ mode: "open" });
+    addCss(r2, CSS + ":host{position:relative;display:block;width:auto;height:auto;z-index:auto}"); photosTab = { section: sec, layer: h("div", { class: "r" }) }; r2.appendChild(photosTab.layer);
+    sec.appendChild(host2);
+    var pages = document.querySelectorAll("[data-page]"), last = pages[pages.length - 1];
+    last.parentNode.insertBefore(sec, last.nextSibling);
   }
   // Leaving the page (Back, Esc, or Send): an empty photos note is dropped, the rest stays saved.
   function leavePhotos() {
@@ -1874,6 +1894,7 @@
     if (note && els.note && els.note.page) note.text = els.note.text.value.trim();
     if (note && note.pg && !note.text && !note.pics.length) { st.notes.splice(active, 1); }
     save();
+    if (photosAsTab) { photosAsTab = false; return; }   // the tab: the menu has already moved on
     document.documentElement.style.overflow = els.scrollWas || "";
     if (location.hash === "#photos") { try { history.replaceState(null, "", location.pathname + location.search + pageHash()); } catch (x) {} }
   }
@@ -2035,10 +2056,11 @@
   //               data-page-about="Items, prices and photos"   what its links say on hover
   //               data-page-wide   a wider page, for the shop's table
   //   Home itself ([data-home]) is drawn by drawHome, further down.
-  var PAGE_ICON = { home: "home", messages: "mail", shop: "bag", info: "globe", requests: "list" };
-  // The menu's usual order (Jeremy, Nov 30 2026: Home, Website info, Requests, then the rest). The client can drag it
+  var PAGE_ICON = { home: "home", messages: "mail", shop: "bag", info: "globe", business: "clock", photos: "photo", requests: "list" };
+  // The menu's usual order (Jeremy, Nov 30 2026: Home, Website info, Requests, then the rest; Dec 2: Business info and
+  // Photos became pages of their own, right after Website info, so they are easy to find). The client can drag it
   // into their own; that order is kept on this device ("order"), Home always first.
-  var PAGE_ORDER = ["home", "info", "requests", "messages", "shop"];
+  var PAGE_ORDER = ["home", "info", "business", "photos", "requests", "messages", "shop"];
   function pageOrder(list) {
     var mine = (lsGet("order") || "").split(","), rank = function (p) {
       var k = pageKind(p), i = k === "home" ? -1 : mine.indexOf(k);
@@ -2058,21 +2080,21 @@
   function pageLabel(p) { return p.getAttribute("data-page"); }   // a portal page's name (pageName() is the website page's, for a note)
   // What a page holds decides its icon, its count and its line on Home. The first page is Home.
   function pageKind(p) {
-    return p === pageAll[0] ? "home" : p.querySelector("[data-form-portal]") ? "messages" : p.querySelector("[data-shop-portal]") ? "shop"
+    return p === pageAll[0] ? "home" : p.hasAttribute("data-photos-tab") ? "photos" : p.hasAttribute("data-info-tab") ? "business" : p.querySelector("[data-form-portal]") ? "messages" : p.querySelector("[data-shop-portal]") ? "shop"
       : p.querySelector("[data-requests]") ? "requests" : p.querySelector("[data-info], [data-note-box]") ? "info" : "";
   }
   function pageOfKind(kind) { return pageAll.filter(function (p) { return pageKind(p) === kind; })[0] || null; }
   // Is this page theirs? The shop and the website's form answer a moment after login. Until then a page is offered
   // if it was last time (remembered on this device), so the links don't jump around as the answers come in.
   function pageHas(p) {
-    var part = p.querySelector("[data-form-portal], [data-shop-portal]"), kind = pageKind(p);
+    var part = p.querySelector("[data-form-portal], [data-shop-portal], [data-info-body]"), kind = pageKind(p);
     return !part || (asked[kind] > 0 ? !part.hidden : (lsGet("pages") || "").split(",").indexOf(kind) >= 0);
   }
   // The page an address names: "#shop" is that page, "#hours" the page holding it (and that spot on it), "#photos"
   // the page with the Photos box. null: it names nothing of theirs.
   function pageAt(hash) {
     var el = null;
-    try { el = hash === "#photos" ? photosBox() : hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null; } catch (x) {}
+    try { el = hash === "#photos" && !photosTab ? photosBox() : hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null; } catch (x) {}
     var page = el && el.closest("[data-page]");
     return page && pageHas(page) ? { page: page, spot: el !== page && hash !== "#photos" ? el : null } : null;
   }
@@ -2085,6 +2107,11 @@
     document.title = (page === pageAll[0] ? "" : pageLabel(page) + " · ") + pageTitle;
     document.documentElement.classList.toggle("pp-wide", page.hasAttribute("data-page-wide"));
     drawNav();
+    // The Photos tab draws its page when it comes on screen, and puts it away (photos added stay saved) when it goes.
+    if (photosTab && change) {
+      if (page === photosTab.section) openPhotos(true, photosTab);
+      else if (panel === "photos" && photosAsTab) { closePanels(); render(); }
+    }
     if (!moved || !change) return;
     window.scrollTo(0, 0);
     var hd = page.querySelector("h1"); if (hd) { hd.setAttribute("tabindex", "-1"); hd.focus({ preventScroll: true }); }
@@ -2105,6 +2132,7 @@
   // The address after a page of ours (the Photos page) closes: the page under it.
   function pageHash() { return pageOn && pageOn !== pageAll[0] ? "#" + pageOn.id : ""; }
   function pagesStart() {
+    photosTabStart(); infoTabStart();
     pageAll = [].slice.call(document.querySelectorAll("[data-page]"));
     if (!pageAll.length) return;
     pageTitle = document.title;
@@ -2184,7 +2212,7 @@
       }
       kids.push(a);
     });
-    if (orderIsMine()) kids.push(h("button", { class: "rl-reset", type: "button", title: "Put the menu back in its usual order: Home, Website info, Requests, then the rest",
+    if (orderIsMine()) kids.push(h("button", { class: "rl-reset", type: "button", title: "Put the menu back in its usual order, with Home at the top",
       onclick: function () { lsSet("order", null); navSig = ""; drawNav(); var f = nav.querySelector(".rl-l"); if (f) f.focus(); } }, ["Usual order"]));
     kids.push(h("span", { class: "rl-fill" }));
     if (bookingUrl()) kids.push(h("div", { class: "rl-foot" }, [h("button", { class: "rl-l", type: "button", "data-talk": "", title: "Pick a time to talk with " + TO + " about your website" }, [icon("calendar"), h("span", { text: "Let's talk" })])]));
@@ -2250,7 +2278,7 @@
   }
   // The page on screen says so while its part is still on its way, or didn't come.
   function pageWait() {
-    var part = pageOn.querySelector("[data-form-portal], [data-shop-portal], [data-requests]"), line = pageOn.querySelector(".pp-wait");
+    var part = pageOn.querySelector("[data-form-portal], [data-shop-portal], [data-requests], [data-info-body]"), line = pageOn.querySelector(".pp-wait");
     if (!part || !part.hidden) { if (line) line.remove(); return; }
     if (!line) pageOn.appendChild(line = h("p", { class: "pp-wait", role: "status" }));
     line.textContent = asked[pageKind(pageOn)] < 0 ? "This didn't load. Check your internet, then reload this page." : "Loading…";
@@ -2408,6 +2436,9 @@
   function homeSite(box) {
     var page = pageOfKind("info"); if (!page) return null;
     var facts = homeFacts(), shot = box.getAttribute("data-site-shot"), href = box.getAttribute("data-site-href") || "/";
+    // Edit goes to the Business info page once it's in the menu (contact and social at their own part of it)
+    var edit = infoTab && infoTab.ed && pageHas(infoTab.section) ? infoTab.section : page;
+    var at = function (part) { return edit === page ? part : part === "contact" ? "swi-ct" : part === "social" ? "swi-so" : edit.id; };
     // the hours as saved, or as typed into the page until something is; worked out by info.js, as on their website
     var info = infoNow && window.SWInfo ? { tz: infoNow.tz, special: infoNow.special, hours: infoNow.hours || infoTyped().hours } : null;
     var now = info && info.hours ? SWInfo.status(info) : null, today = now ? SWInfo.now(info.tz).day : -1;
@@ -2417,10 +2448,10 @@
       rows.forEach(function (r) { kids.push(h("dt", { text: r[0] }), h("dd", { class: r[2] ? "today" : "" }, [r[1], r[2] ? h("span", { class: "pp-vh", text: " (today)" }) : null])); });
       return h("dl", { class: "hw-facts" }, kids);
     };
-    // a part of the card: its name, an Edit link to that part of the Website info page, then what it says now
+    // a part of the card: its name, an Edit link to that part of the Business info (or Website info) page, then what it says now
     var col = function (part, label, kids, cls) {
       return h("div", { class: "hw-col" + (cls || "") }, [h("p", { class: "hw-k" }, [h("span", { text: label }),
-        h("a", { class: "hw-edit", href: "#" + part, title: "Change your " + label.toLowerCase() + " on the " + pageLabel(page) + " page" }, [icon("pencil"), h("span", {}, ["Edit", h("span", { class: "pp-vh", text: " " + label.toLowerCase() })])])])].concat(kids));
+        h("a", { class: "hw-edit", href: "#" + at(part), title: "Change your " + label.toLowerCase() + " on the " + pageLabel(edit) + " page" }, [icon("pencil"), h("span", {}, ["Edit", h("span", { class: "pp-vh", text: " " + label.toLowerCase() })])])])].concat(kids));
     };
     var words = now ? (now.open ? ["Open now", now.short.replace(/^Open now\s*/, "")] : now.short.split(" · ")) : [];
     var parts = [
@@ -2436,7 +2467,7 @@
       facts.social.length ? col("social", "Social pages", [h("div", { class: "hw-soc" }, facts.social.map(function (s) {
         return h("a", { href: /^https?:/i.test(s.url) ? s.url : "https://" + s.url, target: "_blank", rel: "noopener", title: "Open your " + s.name + " page in a new tab" }, [brandLogo(brandOf(s.brand), "sw-logo"), h("span", { text: s.name })]);
       }))]) : null].filter(Boolean);
-    return parts.length ? homeCard("Your website", homeGo("Edit " + pageLabel(page).toLowerCase(), page, "Change what your website says: your hours, contact info and social pages", "pencil"), [h("div", { class: "hw" }, parts)], true) : null;
+    return parts.length ? homeCard("Your website", homeGo("Edit " + pageLabel(edit).toLowerCase(), edit, "Change what your website says: your hours, contact info and social pages", "pencil"), [h("div", { class: "hw" }, parts)], true) : null;
   }
   // Requests: the first few, in the Requests page's own order (a question first), each with where it stands.
   function homeRequests() {
@@ -2813,11 +2844,11 @@
     var typed = infoTyped();
     var got = DEMO ? Promise.resolve({ ok: true, info: { tz: "America/Chicago", hours: typed.hours || null, special: [], contact: {}, social: [], history: [] } }) : api("/api/my-info", { token: getToken() });
     got.then(function (d) {
-      if (!d || !d.ok || !d.info) return;
+      if (!d || !d.ok || !d.info) { asked.business = -1; drawNav(); return; }
       infoFiles().then(function (ok) {
-        if (!ok) return;
+        if (!ok) { asked.business = -1; drawNav(); return; }
         infoNow = d.info; if (DEMO) infoDemo = SWInfoEditor.demo(d.info);
-        SWInfoEditor.fill(document, infoNow); drawNav();
+        SWInfoEditor.fill(document, infoNow); infoTabFill(); asked.business = 1; drawNav();
       });
     });
   }
@@ -2830,13 +2861,43 @@
       .then(function (r) { return r[0] && r[1] && add(h("script", { src: at("info-editor.js") })); })
       .then(function (ok) { return !!ok && !!window.SWInfoEditor; });
   }
-  function openInfo(box) {
+  // What the editor needs, the same for the Business info page and the page over the portal.
+  function infoOpts() {
     var names = function (part) { return Object.keys(infoPairs(infoBox(part), "data-note-fields")); };
-    SWInfoEditor.open(box.getAttribute("data-info"), { info: infoNow, mode: "portal", name: NAME, typed: infoTyped(), back: pageOn ? pageLabel(pageOn) : "",
+    return { info: infoNow, mode: "portal", name: NAME, typed: infoTyped(), back: pageOn ? pageLabel(pageOn) : "",
       title: (infoBox("hours") && infoBox("hours").getAttribute("data-area")) || "", socials: names("social"),
       fields: names("contact").map(function (k) { return k.toLowerCase(); }).filter(function (k) { return /^(phone|email|address|area)$/.test(k); }),
       call: function (path, body) { return infoDemo ? infoDemo.call(path, body) : api("/api/my-info" + path, { token: getToken(), body: body }); },
-      onChange: function (info) { infoNow = info; SWInfoEditor.fill(document, info); drawNav(); } });
+      onChange: function (info) { infoNow = info; SWInfoEditor.fill(document, info); drawNav(); } };
+  }
+  // A box's Edit goes to the Business info page, at the box's part (no page of it: the editor opens over the portal).
+  function openInfo(box) {
+    var part = box.getAttribute("data-info");
+    if (infoTab && infoTab.ed) {
+      goPage(infoTab.section);
+      var spot = part === "contact" || part === "social" ? infoTab.section.querySelector(part === "contact" ? "#swi-ct" : "#swi-so") : null;
+      if (spot) spot.closest(".swi-cols").scrollIntoView({ block: "start" });
+      return;
+    }
+    SWInfoEditor.open(part, infoOpts());
+  }
+  // Business info, a page of its own in the menu (Jeremy, Dec 2 2026: "don't make this page so hard to find"):
+  // the same editor as the boxes open, right on the page. Made at the start when their page has a data-info box;
+  // it joins the menu once the editor's files and their info have loaded (data-info-body shows then), and stays
+  // out of it if they can't. Unsaved changes stay on it while they look at another page.
+  var infoTab = null;
+  function infoTabStart() {
+    if (MODE !== "hub" || !document.querySelector("[data-info]") || document.getElementById("business")) return;
+    var body = h("div", { "data-info-body": "", hidden: true });
+    var sec = h("section", { id: "business", "data-page": "Business info", "data-page-short": "Business", "data-page-about": "Hours, holidays, contact info and social pages", "data-info-tab": "", hidden: true }, [
+      h("div", { class: "pp-h" }, [h("div", {}, [h("h1", { text: "Business info" }), h("p", { text: "Hours, holidays, contact info and social pages. What you save here shows on your website within a minute." })])]), body]);
+    infoTab = { section: sec, body: body, ed: null };
+    var info = document.querySelector("[data-info]").closest("[data-page]"), pages = document.querySelectorAll("[data-page]");
+    (info || pages[pages.length - 1]).after(sec);
+  }
+  function infoTabFill() {
+    if (!infoTab || infoTab.ed) return;
+    infoTab.ed = SWInfoEditor.mount(infoTab.body, infoOpts()); infoTab.body.hidden = false;
   }
 
   // "Your shop" on their page ([data-shop-portal]): what their website sells (kit/shop draws it there). It is the shop
@@ -3023,7 +3084,7 @@
       if (e.key !== "Escape") return;
       if (els.lb) closeLb();
       else if (picking) stopPicking();
-      else if (panel && !busy) { if (panel === "photos") backFromPhotos(); else if (els.veil && els.veilClose) els.veilClose(); else if (panel === "note") saveNote(); else { closePanels(); render(); } }
+      else if (panel && !busy) { if (panel === "photos") { if (!photosAsTab) backFromPhotos(); } else if (els.veil && els.veilClose) els.veilClose(); else if (panel === "note") saveNote(); else { closePanels(); render(); } }
     });
     document.addEventListener("keydown", trapTab);
     window.addEventListener("pagehide", function () { if (toastAfter) clearToast(); });   // a deleted note's photos go, even if they leave before Undo runs out
@@ -3037,7 +3098,7 @@
     if (MODE === "hub" && st.sent) newList(true);   // sent last time: their page starts fresh, no leftover "Sent" bar
     render();
     if (MODE === "hub") { addCss(document, PAGE_CSS); paintBrands(); pagesStart(); loadStats(); loadRequests(); loadShop(); loadInfo(); loadForm(); dropOnBoxes(); }
-    if (photosBox()) {
+    if (photosBox() && !photosTab) {
       window.addEventListener("popstate", function () {
         if (location.hash === "#photos") { if (panel !== "photos" && !els.veil && !busy) openPhotos(true); }
         else if (panel === "photos") photosClosed();
